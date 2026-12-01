@@ -8,7 +8,7 @@ export const handlers: RepoHandlers = {
   '/pr-vue': vueRepo.updateCommonAndCreatePr,
   '/pr-vue-next': vueNextRepo.updateCommonAndCreatePr,
   '/pr-react': reactRepo.updateCommonAndCreatePr,
-  '/pr-mobile-vue': vueNextRepo.updateCommonAndCreatePr,
-  '/pr-mobile-react': reactRepo.updateCommonAndCreatePr,
+  '/pr-mobile-vue': vueNextRepo.updateMobileCommonAndCreatePr,
+  '/pr-mobile-react': reactRepo.updateMobileCommonAndCreatePr,
   '/pr-miniprogram': miniprogramRepo.updateCommonAndCreatePr,
 }

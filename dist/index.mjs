@@ -36936,6 +36936,19 @@ async function commitCommonUpdate(gitHelper, config) {
 	await gitHelper.updateSubmodule(config.commonSubmodule);
 	if (!await gitHelper.isNeedCommit()) return false;
 	await gitHelper.commit("chore(submodule): update common");
+	if (config.apiCssScript) {
+		const { packageManager } = targetRepoProfiles[config.targetRepo];
+		if (packageManager === "pnpm") await corepackEnable();
+		await exec(packageManager, [
+			"run",
+			config.apiCssScript,
+			"all"
+		], { cwd: `./${config.targetRepo}` });
+		if (await gitHelper.isNeedCommit()) {
+			await gitHelper.printDiff();
+			await gitHelper.commit("docs: update css vars");
+		}
+	}
 	return true;
 }
 async function createCommonUpdatePr(context, config) {
@@ -37252,17 +37265,19 @@ const repoConfig$4 = {
 	snapshotScript: ["test:update", "test:mobile-snap-update"],
 	recursiveScripts: false
 };
-const mobileRepoConfig = {
+const mobileRepoConfig$1 = {
 	...repoConfig$4,
+	apiCssScript: "api:css:mobile",
 	iconsPackageJsonFiles: ["packages/tdesign-mobile-react/package.json", "packages/tdesign-mobile-react/site/package.json"],
 	iconsChangelogSections: ["tdesign-mobile-react"],
 	iconsSnapshotScript: "test:mobile-snap-update",
 	updateBranchSuffix: "-mobile"
 };
 const updateCommonAndCreatePr$2 = (context) => createCommonUpdatePr(context, repoConfig$4);
+const updateMobileCommonAndCreatePr$1 = (context) => createCommonUpdatePr(context, mobileRepoConfig$1);
 const updateIconsAndCreatePr$4 = (context) => createIconsUpdatePr(context, repoConfig$4);
 const updateSiteDepsAndCreatePr$2 = (context) => createSiteDepsUpdatePr(context, repoConfig$4);
-const updateMobileIconsAndCreatePr = (context) => createIconsUpdatePr(context, mobileRepoConfig);
+const updateMobileIconsAndCreatePr = (context) => createIconsUpdatePr(context, mobileRepoConfig$1);
 const handlers$5 = {
 	...createPrCommandHandlers(repoConfig$4),
 	"/update-cssvars": (context) => updateCssvarsOnPr(context, repoConfig$4)
@@ -37291,7 +37306,12 @@ const repoConfig$2 = {
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
 	cssvarsScript: "api:css:mobile"
 };
+const mobileRepoConfig = {
+	...repoConfig$2,
+	apiCssScript: "api:css:mobile"
+};
 const updateCommonAndCreatePr = (context) => createCommonUpdatePr(context, repoConfig$2);
+const updateMobileCommonAndCreatePr = (context) => createCommonUpdatePr(context, mobileRepoConfig);
 const updateIconsAndCreatePr$2 = (context) => createIconsUpdatePr(context, repoConfig$2);
 const updateSiteDepsAndCreatePr = (context) => createSiteDepsUpdatePr(context, repoConfig$2);
 const handlers$3 = {
@@ -37303,8 +37323,8 @@ const handlers$2 = {
 	"/pr-vue": updateCommonAndCreatePr$1,
 	"/pr-vue-next": updateCommonAndCreatePr,
 	"/pr-react": updateCommonAndCreatePr$2,
-	"/pr-mobile-vue": updateCommonAndCreatePr,
-	"/pr-mobile-react": updateCommonAndCreatePr$2,
+	"/pr-mobile-vue": updateMobileCommonAndCreatePr,
+	"/pr-mobile-react": updateMobileCommonAndCreatePr$1,
 	"/pr-miniprogram": updateCommonAndCreatePr$3
 };
 // src/tdesign/operations/update-icons-pkg.ts
