@@ -22,7 +22,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN}}
           owner: Tencent
           repo: tdesign-react
-          pr_number: 1001
+          pr_number: 1511
           trigger: /update-snapshot pc
           dry-run: true
 
