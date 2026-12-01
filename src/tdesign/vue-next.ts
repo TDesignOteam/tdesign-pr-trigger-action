@@ -5,16 +5,19 @@ import { createCommonUpdatePr } from './operations/update-common'
 import { createIconsUpdatePr } from './operations/update-icons'
 import { createSiteDepsUpdatePr } from './operations/update-site-deps'
 
+const changelogSections = ['tdesign-vue-next', 'tdesign-mobile-vue']
+const snapshotScripts = ['test:vue:update', 'test:mobile:update']
+
 export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-vue-next',
   commonSubmodule: 'packages/common',
+  commonChangelogSections: changelogSections,
+  apiCssScript: 'api:css:mobile',
   iconsPackage: 'tdesign-icons-vue-next',
   iconsChangelogFile: 'packages/vue-next/CHANGELOG.md',
+  iconsChangelogSections: changelogSections,
+  iconsSnapshotScript: snapshotScripts,
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
-  snapshotConflictFiles: [
-    'packages/tdesign-vue-next/test/src/snap/__snapshots__/csr.test.ts.snap',
-    'packages/tdesign-vue-next/test/src/snap/__snapshots__/ssr.test.ts.snap',
-  ],
 }
 
 export const updateCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, repoConfig)

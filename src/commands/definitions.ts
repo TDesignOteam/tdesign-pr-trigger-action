@@ -22,14 +22,6 @@ export const targetRepoProfiles: Record<TdesignRepo, TargetRepoProfile> = {
     owner: 'Tencent',
     packageManager: 'pnpm',
   },
-  'tdesign-mobile-vue': {
-    owner: 'Tencent',
-    packageManager: 'npm',
-  },
-  'tdesign-mobile-react': {
-    owner: 'Tencent',
-    packageManager: 'npm',
-  },
   'tdesign-miniprogram': {
     owner: 'Tencent',
     packageManager: 'pnpm',
@@ -44,8 +36,8 @@ export const prCommands: Record<AutoPrTrigger, { targetRepo: TdesignRepo }> = {
   '/pr-vue': { targetRepo: 'tdesign-vue' },
   '/pr-vue-next': { targetRepo: 'tdesign-vue-next' },
   '/pr-react': { targetRepo: 'tdesign-react' },
-  '/pr-mobile-vue': { targetRepo: 'tdesign-mobile-vue' },
-  '/pr-mobile-react': { targetRepo: 'tdesign-mobile-react' },
+  '/pr-mobile-vue': { targetRepo: 'tdesign-vue-next' },
+  '/pr-mobile-react': { targetRepo: 'tdesign-react' },
   '/pr-miniprogram': { targetRepo: 'tdesign-miniprogram' },
   '/pr-tdesign': { targetRepo: 'tdesign' },
   '/pr-flutter': { targetRepo: 'tdesign-flutter' },

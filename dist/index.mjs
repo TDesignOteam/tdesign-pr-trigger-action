@@ -19739,14 +19739,6 @@ const targetRepoProfiles = {
 		owner: "Tencent",
 		packageManager: "pnpm"
 	},
-	"tdesign-mobile-vue": {
-		owner: "Tencent",
-		packageManager: "npm"
-	},
-	"tdesign-mobile-react": {
-		owner: "Tencent",
-		packageManager: "npm"
-	},
 	"tdesign-miniprogram": {
 		owner: "Tencent",
 		packageManager: "pnpm"
@@ -19761,8 +19753,8 @@ const repoScopedTriggers = /* @__PURE__ */ new Set([
 		"/pr-vue": { targetRepo: "tdesign-vue" },
 		"/pr-vue-next": { targetRepo: "tdesign-vue-next" },
 		"/pr-react": { targetRepo: "tdesign-react" },
-		"/pr-mobile-vue": { targetRepo: "tdesign-mobile-vue" },
-		"/pr-mobile-react": { targetRepo: "tdesign-mobile-react" },
+		"/pr-mobile-vue": { targetRepo: "tdesign-vue-next" },
+		"/pr-mobile-react": { targetRepo: "tdesign-react" },
 		"/pr-miniprogram": { targetRepo: "tdesign-miniprogram" },
 		"/pr-tdesign": { targetRepo: "tdesign" },
 		"/pr-flutter": { targetRepo: "tdesign-flutter" }
@@ -36461,14 +36453,15 @@ var import_lib$1 = require_lib$4();
 const SKIP_CHANGELOG_REG = /\[x\] 本条 PR 不需要纳入 Changelog/i;
 const CHANGELOG_REG = /-\s([A-Z]+)(?:\(([A-Z\s_-]*)\))?\s*:\s*(.+)/i;
 const REMOVE_SKIP_CHANGELOG_REG = /-\s\[ \] 本条 PR 不需要纳入 Changelog\r\n?/gi;
-const CHANGELOG_SECTION_REG = /(### 📝 更新日志\r\n)([\r\n]*)(.*)/;
+const CHANGELOG_SECTION_REG = /^(### 📝 更新日志[ \t]*(\r?\n))([\s\S]*?)(?=^#{1,3}[ \t]|(?![\s\S]))/m;
 function addContributor(body, contributor, link) {
 	if (SKIP_CHANGELOG_REG.test(body)) {
 		info(`不需要纳入 Changelog`);
 		return body;
 	}
+	const newline = body.includes("\r\n") ? "\r\n" : "\n";
 	let isSkip = true;
-	return body.split("\r\n").map((item) => {
+	return body.split(/\r?\n/).map((item) => {
 		if ([
 			"",
 			"<!--",
@@ -36487,9 +36480,9 @@ function addContributor(body, contributor, link) {
 		}
 		if (item === "### 📝 更新日志") isSkip = false;
 		return item;
-	}).join("\r\n");
+	}).join(newline);
 }
-function adaptChangelogForRepo(body, repo) {
+function adaptChangelogForRepo(body, repo, sections = [repo]) {
 	if (SKIP_CHANGELOG_REG.test(body)) {
 		info(`不需要纳入 Changelog`);
 		return body;
@@ -36499,14 +36492,15 @@ function adaptChangelogForRepo(body, repo) {
 		"tdesign-react",
 		"tdesign-miniprogram"
 	].includes(repo)) return body;
-	let updatedBody = body.replace(REMOVE_SKIP_CHANGELOG_REG, "");
-	const match = updatedBody.match(CHANGELOG_SECTION_REG);
-	if (match) {
-		const [, changelogHeader, whitespace, rest] = match;
-		updatedBody = updatedBody.replace(CHANGELOG_SECTION_REG, `${changelogHeader}${whitespace}#### ${repo}\r\n\r\n${rest}`);
-		info(`为 ${repo} 适配新的变更日志标识`);
-	}
-	return updatedBody;
+	return body.replace(CHANGELOG_SECTION_REG, (block, header, newline, changelog) => {
+		if (/^####[ \t]+\S/m.test(changelog)) return block;
+		const content = changelog.replace(REMOVE_SKIP_CHANGELOG_REG, "");
+		const entries = content.trim();
+		if (!entries) return block;
+		const separator = newline.repeat(2);
+		const grouped = sections.map((section) => `#### ${section}${separator}${entries}`).join(separator);
+		return `${header}${content.slice(0, content.indexOf(entries))}${grouped}${content.slice(content.trimEnd().length)}`;
+	});
 }
 async function getPkgLatestVersion(packageName) {
 	const { stdout } = await getExecOutput("npm", [
@@ -36563,17 +36557,25 @@ function changelogSectionToEntries(section, scope = "Icon", attribution = "") {
 	}
 	return entries;
 }
-function buildPrBody(template, entries, sections) {
+function buildPrBody(template, entries, sections, requireSections = false) {
 	const entryText = entries.join("\r\n");
-	if (!template) return entryText;
-	let result = template;
+	if (!template && !requireSections) return entryText;
+	let result = template.replace(/\r?\n/g, "\r\n");
 	let matched = false;
+	const missing = [];
 	for (const section of sections) {
-		const sectionReg = new RegExp(`(####\\s+${escapeRegExp(section)}\\r\\n)(<!--[\\s\\S]*?-->[^\\r\\n]*\\r\\n)?`);
+		const sectionReg = new RegExp(`(^####[ \\t]+${escapeRegExp(section)}[ \\t]*(?:\\r\\n|$))(<!--[\\s\\S]*?-->[^\\r\\n]*\\r\\n)?`, "m");
 		if (sectionReg.test(result)) {
 			matched = true;
-			result = result.replace(sectionReg, (match, p1, comment = "") => `${p1}${comment}\r\n${entryText}\r\n`);
-		}
+			result = result.replace(sectionReg, (_match, heading, comment = "") => {
+				return `${heading.trimEnd()}\r\n${comment}\r\n${entryText}\r\n`;
+			});
+		} else if (requireSections) missing.push(section);
+	}
+	if (missing.length) {
+		const grouped = missing.map((section) => `#### ${section}\r\n\r\n${entryText}`).join("\r\n\r\n");
+		if (CHANGELOG_SECTION_REG.test(result)) return result.replace(CHANGELOG_SECTION_REG, (block) => `${block.trimEnd()}\r\n\r\n${grouped}\r\n\r\n`);
+		return `${result ? `${result.trimEnd()}\r\n\r\n` : ""}### 📝 更新日志\r\n\r\n${grouped}`;
 	}
 	if (matched) return result;
 	const skipReg = /- \[ \] 本条 PR 不需要纳入 Changelog/;
@@ -36593,10 +36595,11 @@ function findPackageJsonFiles(dir) {
 function escapeRegExp(str) {
 	return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-async function bumpPackageDeps(repo, deps, versions = {}) {
+async function bumpPackageDeps(repo, deps, versions = {}, packageJsonFiles) {
 	const latestVersions = { ...versions };
 	for (const dep of deps) if (!latestVersions[dep]) latestVersions[dep] = await getPkgLatestVersion(dep);
-	for (const filePath of findPackageJsonFiles(`./${repo}`)) {
+	const files = packageJsonFiles?.map((file) => join(repo, file)) ?? findPackageJsonFiles(`./${repo}`);
+	for (const filePath of files) {
 		const content = readFileSync(filePath, "utf-8");
 		let updated = content;
 		for (const dep of deps) {
@@ -36661,9 +36664,9 @@ async function bumpIconsVersion(packageManager, repo) {
 	], { cwd: `./${repo}` });
 	await exec("git", ["status"], { cwd: `./${repo}` });
 }
-async function bumpSiteDeps(packageManager, repo, deps) {
+async function bumpSiteDeps(packageManager, repo, deps, packageJsonFiles) {
 	if (packageManager === "pnpm") {
-		const workspaceManifest = await (0, import_lib$1.readWorkspaceManifest)(`./${repo}`);
+		const workspaceManifest = packageJsonFiles ? void 0 : await (0, import_lib$1.readWorkspaceManifest)(`./${repo}`);
 		if (workspaceManifest && (workspaceManifest.catalog || workspaceManifest.catalogs)) {
 			let updated = workspaceManifest;
 			for (const dep of deps) updated = updateCatalogs(updated, dep, await getPkgLatestVersion(dep));
@@ -36675,7 +36678,7 @@ async function bumpSiteDeps(packageManager, repo, deps) {
 					CI: "false"
 				}
 			});
-		} else await bumpPackageDeps(repo, deps);
+		} else await bumpPackageDeps(repo, deps, {}, packageJsonFiles);
 	} else await exec("npx", [
 		"npm-check-updates",
 		...deps,
@@ -36811,12 +36814,14 @@ var GitHelper = class {
 			"--recursive"
 		], { cwd: this.repoPath });
 	}
-	async updateSubmodule() {
-		await exec("git", [
+	async updateSubmodule(submodulePath) {
+		const args = [
 			"submodule",
 			"update",
 			"--remote"
-		], { cwd: this.repoPath });
+		];
+		if (submodulePath) args.push("--", submodulePath);
+		await exec("git", args, { cwd: this.repoPath });
 	}
 	async fetchPullRequestHead(prNumber, branch) {
 		await exec("git", [
@@ -36933,6 +36938,15 @@ var GithubHelper = class {
 			pull_number: pr_number
 		});
 		return data;
+	}
+	async findOpenPrByHead(branch) {
+		const { data } = await this.octokit.rest.pulls.list({
+			owner: this.context.owner,
+			repo: this.context.repo,
+			state: "open",
+			head: `${this.context.owner}:${branch}`
+		});
+		return data[0];
 	}
 	async createPR(title, head, body, base) {
 		if (this.dryRun) {
@@ -37064,16 +37078,37 @@ async function runPrScript(context, config, options) {
 	await workspace.gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch);
 }
 //#endregion
+//#region src/tdesign/operations/update-pr.ts
+async function reuseUpdatePr(context, source, target, branch) {
+	if (context.dry_run) return false;
+	const existingPr = await target.findOpenPrByHead(branch);
+	if (!existingPr) return false;
+	await source.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 已有更新 PR，请查看 ${existingPr.html_url}`);
+	return true;
+}
+async function publishUpdatePr(context, source, target, git, { title, branch, body, base }) {
+	let url;
+	try {
+		await git.push(branch);
+		url = (await target.createPR(title, branch, body, base))?.html_url;
+	} catch (error) {
+		if (!await reuseUpdatePr(context, source, target, branch)) throw error;
+	}
+	if (url) await source.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 创建 PR 成功，请查看 ${url}`);
+}
+//#endregion
 //#region src/tdesign/operations/update-common.ts
 async function commitCommonUpdate(gitHelper, config) {
 	await gitHelper.initSubmodule();
-	await gitHelper.updateSubmodule();
+	await gitHelper.updateSubmodule(config.commonSubmodule);
 	if (!await gitHelper.isNeedCommit()) return false;
 	await gitHelper.commit("chore(submodule): update common");
-	if (config.runApiCss) {
-		await exec("npm", [
+	if (config.apiCssScript) {
+		const { packageManager } = targetRepoProfiles[config.targetRepo];
+		if (packageManager === "pnpm") await corepackEnable();
+		await exec(packageManager, [
 			"run",
-			"api:css",
+			config.apiCssScript,
 			"all"
 		], { cwd: `./${config.targetRepo}` });
 		if (await gitHelper.isNeedCommit()) {
@@ -37100,7 +37135,15 @@ async function createCommonUpdatePr(context, config) {
 	const link = `([common#${context.pr_number}](https://github.com/Tencent/tdesign-common/pull/${context.pr_number}))`;
 	let body = addContributor(prData.body || "", prData.user.login, link);
 	const { owner } = targetRepoProfiles[targetRepo];
-	body = adaptChangelogForRepo(body, targetRepo);
+	body = adaptChangelogForRepo(body, targetRepo, config.commonChangelogSections);
+	const branchName = `chore/submodule/common-pr-${context.pr_number}`;
+	const targetRepoHelper = new GithubHelper({
+		repo: targetRepo,
+		owner,
+		token: context.token,
+		dryRun: context.dry_run
+	});
+	if (await reuseUpdatePr(context, githubHelper, targetRepoHelper, branchName)) return;
 	const gitHelper = new GitHelper({
 		repo: targetRepo,
 		owner,
@@ -37108,7 +37151,6 @@ async function createCommonUpdatePr(context, config) {
 		dryRun: context.dry_run
 	});
 	const baseBranch = await gitHelper.clone();
-	const branchName = `chore/submodule/common-pr-${context.pr_number}`;
 	await gitHelper.createBranch(branchName);
 	const title = `chore(submodule): update common`;
 	if (!await commitCommonUpdate(gitHelper, config)) {
@@ -37116,14 +37158,12 @@ async function createCommonUpdatePr(context, config) {
 		githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n common 子模块已是最新，无需更新`);
 		return true;
 	}
-	await gitHelper.push(branchName);
-	const newPrData = await new GithubHelper({
-		repo: targetRepo,
-		owner,
-		token: context.token,
-		dryRun: context.dry_run
-	}).createPR(title, branchName, body, baseBranch);
-	if (newPrData) githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 创建 PR 成功， 请查看 ${newPrData.html_url}`);
+	await publishUpdatePr(context, githubHelper, targetRepoHelper, gitHelper, {
+		title,
+		branch: branchName,
+		body,
+		base: baseBranch
+	});
 }
 async function updateCommonOnPr(context, config) {
 	const workspace = await checkoutPr(context);
@@ -37133,7 +37173,7 @@ async function updateCommonOnPr(context, config) {
 	if (commonPrNumber && submodulePath) {
 		info(`common pr number: ${commonPrNumber}`);
 		await workspace.gitHelper.checkoutSubmodulePr(submodulePath, commonPrNumber);
-	} else await workspace.gitHelper.updateSubmodule();
+	} else await workspace.gitHelper.updateSubmodule(config.commonSubmodule);
 	if (await workspace.gitHelper.isNeedCommit()) await workspace.gitHelper.commitAll(commonPrNumber ? `chore: update common to PR ${commonPrNumber}` : "chore: update common");
 	await workspace.gitHelper.mergeWithStrategy("origin/develop", { submodule: "ours" });
 	await workspace.gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch);
@@ -37207,15 +37247,23 @@ async function createIconsUpdatePr(context, config) {
 	else latestVersion = await getPkgLatestVersion(packageName);
 	info(`latestVersion: ${latestVersion}`);
 	endGroup();
+	const branchName = `chore/icon/${packageName}/${latestVersion}${config.updateBranchSuffix ?? ""}`;
+	const targetRepoHelper = new GithubHelper({
+		repo: targetRepo,
+		owner,
+		token: context.token,
+		dryRun: context.dry_run
+	});
+	if (await reuseUpdatePr(context, githubHelper, targetRepoHelper, branchName)) return;
 	let body = "";
 	if (config.iconsChangelogFile && (packageName === "cdn-iconfont" || latestVersion)) {
 		const changelogVersion = packageName === "cdn-iconfont" ? void 0 : latestVersion;
 		const entries = changelogSectionToEntries(await getChangelogFromRepo(context.owner, context.repo, config.iconsChangelogFile, changelogVersion), "Icon", ` @${prData.user.login} ([icons#${context.pr_number}](https://github.com/Tencent/tdesign-icons/pull/${context.pr_number}))`);
-		if (entries.length > 0) body = buildPrBody(await getPrTemplateFromRepo(owner, targetRepo), entries, config.iconsChangelogSections ?? [targetRepo]);
+		if (entries.length > 0) body = buildPrBody(await getPrTemplateFromRepo(owner, targetRepo), entries, config.iconsChangelogSections ?? [targetRepo], Boolean(config.iconsChangelogSections));
 	}
 	if (!body) {
 		const link = `([icons#${context.pr_number}](https://github.com/Tencent/tdesign-icons/pull/${context.pr_number}))`;
-		body = adaptChangelogForRepo(addContributor(prData.body || "", prData.user.login, link), targetRepo);
+		body = adaptChangelogForRepo(addContributor(prData.body || "", prData.user.login, link), targetRepo, config.iconsChangelogSections);
 	}
 	startGroup("body");
 	info(`${body}`);
@@ -37229,10 +37277,12 @@ async function createIconsUpdatePr(context, config) {
 	await gitHelper.clone();
 	await gitHelper.initSubmodule();
 	if (packageManager === "pnpm") await corepackEnable();
-	await exec(packageManager, ["install"], { cwd: `./${targetRepo}` });
-	const branchName = `chore/icon/${packageName}/${latestVersion}`;
 	await gitHelper.createBranch(branchName);
-	await bumpIconsVersion(packageManager, targetRepo);
+	if (config.iconsPackageJsonFiles) await bumpPackageDeps(targetRepo, [packageName], { [packageName]: latestVersion }, config.iconsPackageJsonFiles);
+	else {
+		await exec(packageManager, ["install"], { cwd: `./${targetRepo}` });
+		await bumpIconsVersion(packageManager, targetRepo);
+	}
 	if (packageName === "cdn-iconfont") await miniprogramUpdateIcons(targetRepo, latestVersion);
 	if (!await gitHelper.isNeedCommit()) {
 		githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n icons 已是最新版本，无需升级`);
@@ -37240,23 +37290,15 @@ async function createIconsUpdatePr(context, config) {
 	}
 	const title = `feat(Icon): upgrade ${packageName} to ${latestVersion}`;
 	await gitHelper.commit(title);
-	const updateSnapScript = packageName === "cdn-iconfont" ? "test:snap-update" : "test:update";
-	if (targetRepo === "tdesign-vue-next") await exec(packageManager, [
-		"-F",
-		"@tdesign/vue-next-test",
-		"run",
-		updateSnapScript
-	], { cwd: `./${targetRepo}` });
-	else await exec(packageManager, ["run", updateSnapScript], { cwd: `./${targetRepo}` });
+	const updateSnapScripts = config.iconsSnapshotScript ?? (packageName === "cdn-iconfont" ? "test:snap-update" : "test:update");
+	for (const script of [updateSnapScripts].flat()) await exec(packageManager, ["run", script], { cwd: `./${targetRepo}` });
 	if (await gitHelper.isNeedCommit()) await gitHelper.commit("chore: update snapshot");
-	await gitHelper.push(branchName);
-	const newPrData = await new GithubHelper({
-		repo: targetRepo,
-		owner,
-		token: context.token,
-		dryRun: context.dry_run
-	}).createPR(title, branchName, body);
-	if (newPrData) githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 创建 PR 成功， 请查看 ${newPrData.html_url}`);
+	await publishUpdatePr(context, githubHelper, targetRepoHelper, gitHelper, {
+		title,
+		branch: branchName,
+		body,
+		base: "develop"
+	});
 }
 //#endregion
 //#region src/tdesign/operations/update-site-deps.ts
@@ -37276,6 +37318,14 @@ async function createSiteDepsUpdatePr(context, config) {
 	const { owner, packageManager } = targetRepoProfiles[targetRepo];
 	const siteDeps = config.siteDeps;
 	if (!siteDeps || siteDeps.length === 0) throw new Error(`${targetRepo} 未配置 siteDeps`);
+	const branchName = `chore/site-deps/pr-${context.pr_number}${config.updateBranchSuffix ?? ""}`;
+	const targetRepoHelper = new GithubHelper({
+		repo: targetRepo,
+		owner,
+		token: context.token,
+		dryRun: context.dry_run
+	});
+	if (await reuseUpdatePr(context, githubHelper, targetRepoHelper, branchName)) return;
 	const gitHelper = new GitHelper({
 		repo: targetRepo,
 		owner,
@@ -37283,30 +37333,26 @@ async function createSiteDepsUpdatePr(context, config) {
 		dryRun: context.dry_run
 	});
 	const baseBranch = await gitHelper.clone();
+	if (config.commonSubmodule) await gitHelper.initSubmodule();
 	if (packageManager === "pnpm") await corepackEnable();
-	const branchName = `chore/site-deps/pr-${context.pr_number}`;
 	await gitHelper.createBranch(branchName);
-	await bumpSiteDeps(packageManager, targetRepo, siteDeps);
+	await bumpSiteDeps(packageManager, targetRepo, siteDeps, config.sitePackageJsonFiles);
 	const title = "chore: upgrade tdesign site deps";
 	if (!await gitHelper.isNeedCommit()) {
 		githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n site 依赖已是最新，无需更新`);
 		return true;
 	}
 	await gitHelper.commit(title);
-	await gitHelper.push(branchName);
-	const targetRepoHelper = new GithubHelper({
-		repo: targetRepo,
-		owner,
-		token: context.token,
-		dryRun: context.dry_run
+	await publishUpdatePr(context, githubHelper, targetRepoHelper, gitHelper, {
+		title,
+		branch: branchName,
+		body: `${title} ([${context.repo}#${context.pr_number}](https://github.com/${context.owner}/${context.repo}/pull/${context.pr_number}))`,
+		base: baseBranch
 	});
-	const body = `${title} ([${context.repo}#${context.pr_number}](https://github.com/${context.owner}/${context.repo}/pull/${context.pr_number}))`;
-	const newPrData = await targetRepoHelper.createPR(title, branchName, body, baseBranch);
-	if (newPrData) githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 创建 PR 成功， 请查看 ${newPrData.html_url}`);
 }
 //#endregion
 //#region src/tdesign/miniprogram.ts
-const repoConfig$7 = {
+const repoConfig$5 = {
 	targetRepo: "tdesign-miniprogram",
 	iconsPackage: "cdn-iconfont",
 	iconsChangelogFile: "packages/vue/CHANGELOG.md",
@@ -37314,32 +37360,6 @@ const repoConfig$7 = {
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
 	snapshotScript: "test:snap-update",
 	coverageScript: ["cover", "badge"]
-};
-const updateCommonAndCreatePr$5 = (context) => createCommonUpdatePr(context, repoConfig$7);
-const updateIconsAndCreatePr$7 = (context) => createIconsUpdatePr(context, repoConfig$7);
-const updateSiteDepsAndCreatePr$5 = (context) => createSiteDepsUpdatePr(context, repoConfig$7);
-const handlers$8 = createPrCommandHandlers(repoConfig$7);
-//#endregion
-//#region src/tdesign/mobile-react.ts
-const repoConfig$6 = {
-	targetRepo: "tdesign-mobile-react",
-	iconsPackage: "tdesign-icons-react",
-	iconsChangelogFile: "packages/react/CHANGELOG.md",
-	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
-	runApiCss: true
-};
-const updateCommonAndCreatePr$4 = (context) => createCommonUpdatePr(context, repoConfig$6);
-const updateIconsAndCreatePr$6 = (context) => createIconsUpdatePr(context, repoConfig$6);
-const updateSiteDepsAndCreatePr$4 = (context) => createSiteDepsUpdatePr(context, repoConfig$6);
-const handlers$7 = createPrCommandHandlers(repoConfig$6);
-//#endregion
-//#region src/tdesign/mobile-vue.ts
-const repoConfig$5 = {
-	targetRepo: "tdesign-mobile-vue",
-	iconsPackage: "tdesign-icons-vue-next",
-	iconsChangelogFile: "packages/vue-next/CHANGELOG.md",
-	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
-	runApiCss: true
 };
 const updateCommonAndCreatePr$3 = (context) => createCommonUpdatePr(context, repoConfig$5);
 const updateIconsAndCreatePr$5 = (context) => createIconsUpdatePr(context, repoConfig$5);
@@ -37349,14 +37369,38 @@ const handlers$6 = createPrCommandHandlers(repoConfig$5);
 //#region src/tdesign/react.ts
 const repoConfig$4 = {
 	targetRepo: "tdesign-react",
+	commonSubmodule: "packages/common",
+	commonChangelogSections: ["tdesign-react", "tdesign-mobile-react"],
+	apiCssScript: "api:css:mobile",
 	iconsPackage: "tdesign-icons-react",
+	iconsPackageJsonFiles: [
+		"packages/tdesign-react/package.json",
+		"packages/tdesign-react/site/package.json",
+		"packages/tdesign-react-aigc/package.json",
+		"packages/tdesign-react-aigc/site/package.json"
+	],
 	iconsChangelogFile: "packages/react/CHANGELOG.md",
+	iconsChangelogSections: ["tdesign-react", "tdesign-mobile-react"],
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
+	sitePackageJsonFiles: [
+		"packages/tdesign-react/site/package.json",
+		"packages/tdesign-react-aigc/site/package.json",
+		"packages/tdesign-mobile-react/site/package.json"
+	],
+	snapshotScript: ["test:update", "test:mobile-snap-update"],
 	recursiveScripts: false
+};
+const mobileRepoConfig = {
+	...repoConfig$4,
+	iconsPackageJsonFiles: ["packages/tdesign-mobile-react/package.json", "packages/tdesign-mobile-react/site/package.json"],
+	iconsChangelogSections: ["tdesign-mobile-react"],
+	iconsSnapshotScript: "test:mobile-snap-update",
+	updateBranchSuffix: "-mobile"
 };
 const updateCommonAndCreatePr$2 = (context) => createCommonUpdatePr(context, repoConfig$4);
 const updateIconsAndCreatePr$4 = (context) => createIconsUpdatePr(context, repoConfig$4);
 const updateSiteDepsAndCreatePr$2 = (context) => createSiteDepsUpdatePr(context, repoConfig$4);
+const updateMobileIconsAndCreatePr = (context) => createIconsUpdatePr(context, mobileRepoConfig);
 const handlers$5 = createPrCommandHandlers(repoConfig$4);
 //#endregion
 //#region src/tdesign/vue.ts
@@ -37372,13 +37416,17 @@ const updateSiteDepsAndCreatePr$1 = (context) => createSiteDepsUpdatePr(context,
 const handlers$4 = createPrCommandHandlers(repoConfig$3);
 //#endregion
 //#region src/tdesign/vue-next.ts
+const changelogSections = ["tdesign-vue-next", "tdesign-mobile-vue"];
 const repoConfig$2 = {
 	targetRepo: "tdesign-vue-next",
 	commonSubmodule: "packages/common",
+	commonChangelogSections: changelogSections,
+	apiCssScript: "api:css:mobile",
 	iconsPackage: "tdesign-icons-vue-next",
 	iconsChangelogFile: "packages/vue-next/CHANGELOG.md",
-	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
-	snapshotConflictFiles: ["packages/tdesign-vue-next/test/src/snap/__snapshots__/csr.test.ts.snap", "packages/tdesign-vue-next/test/src/snap/__snapshots__/ssr.test.ts.snap"]
+	iconsChangelogSections: changelogSections,
+	iconsSnapshotScript: ["test:vue:update", "test:mobile:update"],
+	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"]
 };
 const updateCommonAndCreatePr = (context) => createCommonUpdatePr(context, repoConfig$2);
 const updateIconsAndCreatePr$2 = (context) => createIconsUpdatePr(context, repoConfig$2);
@@ -37390,9 +37438,9 @@ const handlers$2 = {
 	"/pr-vue": updateCommonAndCreatePr$1,
 	"/pr-vue-next": updateCommonAndCreatePr,
 	"/pr-react": updateCommonAndCreatePr$2,
-	"/pr-mobile-vue": updateCommonAndCreatePr$3,
-	"/pr-mobile-react": updateCommonAndCreatePr$4,
-	"/pr-miniprogram": updateCommonAndCreatePr$5
+	"/pr-mobile-vue": updateCommonAndCreatePr,
+	"/pr-mobile-react": updateCommonAndCreatePr$2,
+	"/pr-miniprogram": updateCommonAndCreatePr$3
 };
 //#endregion
 //#region src/tdesign/operations/update-icons-pkg.ts
@@ -37485,9 +37533,9 @@ const handlers$1 = {
 	"/pr-vue": updateSiteDepsAndCreatePr$1,
 	"/pr-vue-next": updateSiteDepsAndCreatePr,
 	"/pr-react": updateSiteDepsAndCreatePr$2,
-	"/pr-mobile-vue": updateSiteDepsAndCreatePr$3,
-	"/pr-mobile-react": updateSiteDepsAndCreatePr$4,
-	"/pr-miniprogram": updateSiteDepsAndCreatePr$5
+	"/pr-mobile-vue": updateSiteDepsAndCreatePr,
+	"/pr-mobile-react": updateSiteDepsAndCreatePr$2,
+	"/pr-miniprogram": updateSiteDepsAndCreatePr$3
 };
 //#endregion
 //#region src/tdesign/icons.ts
@@ -37495,9 +37543,9 @@ const handlers = {
 	"/pr-vue": updateIconsAndCreatePr$3,
 	"/pr-vue-next": updateIconsAndCreatePr$2,
 	"/pr-react": updateIconsAndCreatePr$4,
-	"/pr-mobile-vue": updateIconsAndCreatePr$5,
-	"/pr-mobile-react": updateIconsAndCreatePr$6,
-	"/pr-miniprogram": updateIconsAndCreatePr$7,
+	"/pr-mobile-vue": updateIconsAndCreatePr$2,
+	"/pr-mobile-react": updateMobileIconsAndCreatePr,
+	"/pr-miniprogram": updateIconsAndCreatePr$5,
 	"/pr-tdesign": updateIconsAndCreatePr,
 	"/pr-flutter": updateIconsAndCreatePr$1
 };
@@ -48104,9 +48152,7 @@ registerRepoHandlers("tdesign-icons", handlers);
 registerRepoHandlers("tdesign-vue", handlers$4);
 registerRepoHandlers("tdesign-vue-next", handlers$3);
 registerRepoHandlers("tdesign-react", handlers$5);
-registerRepoHandlers("tdesign-mobile-vue", handlers$6);
-registerRepoHandlers("tdesign-mobile-react", handlers$7);
-registerRepoHandlers("tdesign-miniprogram", handlers$8);
+registerRepoHandlers("tdesign-miniprogram", handlers$6);
 registerGlobalHandlers({
 	"/upgrade-deps": upgradeDeps,
 	"/delete-cnb-branch": deleteCnbBranch,

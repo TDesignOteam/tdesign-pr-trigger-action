@@ -27,6 +27,16 @@ export class GithubHelper {
     return data
   }
 
+  async findOpenPrByHead(branch: string) {
+    const { data } = await this.octokit.rest.pulls.list({
+      owner: this.context.owner,
+      repo: this.context.repo,
+      state: 'open',
+      head: `${this.context.owner}:${branch}`,
+    })
+    return data[0]
+  }
+
   async createPR(title: string, head: string, body: string, base?: string) {
     if (this.dryRun) {
       startGroup('dry-run模式, 不运行createPR')

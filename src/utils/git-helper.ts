@@ -117,8 +117,12 @@ export class GitHelper {
     ], { cwd: this.repoPath })
   }
 
-  async updateSubmodule() {
-    await exec('git', ['submodule', 'update', '--remote'], { cwd: this.repoPath })
+  async updateSubmodule(submodulePath?: string) {
+    const args = ['submodule', 'update', '--remote']
+    if (submodulePath) {
+      args.push('--', submodulePath)
+    }
+    await exec('git', args, { cwd: this.repoPath })
   }
 
   async fetchPullRequestHead(prNumber: number, branch: string) {
