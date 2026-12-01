@@ -26,7 +26,10 @@ export const repoConfig: RepoCommandConfig = {
     'packages/tdesign-react-aigc/site/package.json',
     'packages/tdesign-mobile-react/site/package.json',
   ],
-  snapshotScript: ['test:update', 'test:mobile-snap-update'],
+  snapshotScript: {
+    pc: 'test:update',
+    mobile: 'test:mobile-snap-update',
+  },
   recursiveScripts: false,
 }
 

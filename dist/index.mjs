@@ -37079,10 +37079,20 @@ const updateSite = async (context) => {
 	}
 };
 // src/tdesign/operations/update-snapshot.ts
+const SNAPSHOT_TARGET_REG = /^(?:pc|mobile)$/i;
+function resolveSnapshotScript(script, target) {
+	if (typeof script === "object" && !Array.isArray(script)) {
+		if (target) return script[target.toLowerCase()] ?? [];
+		return [script.pc, script.mobile].flat().filter((item) => typeof item === "string");
+	}
+	return script ?? "test:update";
+}
 async function updateSnapshotOnPr(context, config) {
+	const target = (context.args || "").trim();
+	if (target && !SNAPSHOT_TARGET_REG.test(target)) throw new Error(`未支持的快照端: ${target}，仅支持 pc / mobile`);
 	await runPrScript(context, config, {
-		progressComment: "正在运行快照更新",
-		script: config.snapshotScript ?? "test:update",
+		progressComment: `正在运行${target ? ` ${target} ` : " "}快照更新`,
+		script: resolveSnapshotScript(config.snapshotScript, target),
 		commitMessage: "chore: update snapshot",
 		merge: {
 			submodule: "theirs",
@@ -37289,7 +37299,10 @@ const repoConfig$4 = {
 		"packages/tdesign-react-aigc/site/package.json",
 		"packages/tdesign-mobile-react/site/package.json"
 	],
-	snapshotScript: ["test:update", "test:mobile-snap-update"],
+	snapshotScript: {
+		pc: "test:update",
+		mobile: "test:mobile-snap-update"
+	},
 	recursiveScripts: false
 };
 const mobileRepoConfig$1 = {
@@ -37326,7 +37339,11 @@ const repoConfig$2 = {
 	iconsChangelogSections: changelogSections,
 	iconsSnapshotScript: ["test:vue:update", "test:mobile:update"],
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
-	cssvarsScript: "api:css:mobile"
+	cssvarsScript: "api:css:mobile",
+	snapshotScript: {
+		pc: "test:vue:update",
+		mobile: "test:mobile:update"
+	}
 };
 const mobileRepoConfig = {
 	...repoConfig$2,

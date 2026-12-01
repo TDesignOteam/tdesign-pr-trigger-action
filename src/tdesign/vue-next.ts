@@ -7,7 +7,6 @@ import { createIconsUpdatePr } from './operations/update-icons'
 import { createSiteDepsUpdatePr } from './operations/update-site-deps'
 
 const changelogSections = ['tdesign-vue-next', 'tdesign-mobile-vue']
-const snapshotScripts = ['test:vue:update', 'test:mobile:update']
 
 export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-vue-next',
@@ -16,9 +15,13 @@ export const repoConfig: RepoCommandConfig = {
   iconsPackage: 'tdesign-icons-vue-next',
   iconsChangelogFile: 'packages/vue-next/CHANGELOG.md',
   iconsChangelogSections: changelogSections,
-  iconsSnapshotScript: snapshotScripts,
+  iconsSnapshotScript: ['test:vue:update', 'test:mobile:update'],
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
   cssvarsScript: 'api:css:mobile',
+  snapshotScript: {
+    pc: 'test:vue:update',
+    mobile: 'test:mobile:update',
+  },
 }
 
 const mobileRepoConfig: RepoCommandConfig = {
