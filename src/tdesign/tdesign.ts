@@ -19,7 +19,5 @@ export const handlers: RepoHandlers = {
   '/pr-vue': vueRepo.updateSiteDepsAndCreatePr,
   '/pr-vue-next': vueNextRepo.updateSiteDepsAndCreatePr,
   '/pr-react': reactRepo.updateSiteDepsAndCreatePr,
-  '/pr-mobile-vue': vueNextRepo.updateSiteDepsAndCreatePr,
-  '/pr-mobile-react': reactRepo.updateSiteDepsAndCreatePr,
   '/pr-miniprogram': miniprogramRepo.updateSiteDepsAndCreatePr,
 }

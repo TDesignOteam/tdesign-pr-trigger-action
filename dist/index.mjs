@@ -37410,8 +37410,6 @@ const handlers$1 = {
 	"/pr-vue": updateSiteDepsAndCreatePr$1,
 	"/pr-vue-next": updateSiteDepsAndCreatePr,
 	"/pr-react": updateSiteDepsAndCreatePr$2,
-	"/pr-mobile-vue": updateSiteDepsAndCreatePr,
-	"/pr-mobile-react": updateSiteDepsAndCreatePr$2,
 	"/pr-miniprogram": updateSiteDepsAndCreatePr$3
 };
 // src/tdesign/icons.ts

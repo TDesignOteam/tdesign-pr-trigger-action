@@ -181,17 +181,6 @@ describe('tdesign-react monorepo triggers', () => {
     ])
     expect(mocks.createBranch).toHaveBeenCalledWith('chore/site-deps/pr-42')
   })
-
-  it('reuses the same site deps PR for the mobile alias', async () => {
-    const url = 'https://github.com/Tencent/tdesign-react/pull/456'
-    mocks.findOpenPrByHead.mockResolvedValue({ html_url: url })
-
-    await useTrigger(context('tdesign', '/pr-mobile-react', false))
-
-    expect(mocks.findOpenPrByHead).toHaveBeenCalledWith('chore/site-deps/pr-42')
-    expect(mocks.gitConstructor).not.toHaveBeenCalled()
-    expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining(url))
-  })
 })
 
 describe('tdesign-vue-next monorepo triggers', () => {
@@ -242,22 +231,11 @@ describe('tdesign-vue-next monorepo triggers', () => {
     expect(body).toBe(`### 📝 更新日志\r\n\r\n#### tdesign-vue-next\r\n\r\n${entry}\r\n\r\n#### tdesign-mobile-vue\r\n\r\n${entry}\r\n`)
   })
 
-  it.each(vueTriggers)('updates the shared site catalog via %s', async (trigger) => {
-    await useTrigger(context('tdesign', trigger))
+  it('updates the shared site catalog via /pr-vue-next', async () => {
+    await useTrigger(context('tdesign', '/pr-vue-next'))
 
     expect(mocks.gitConstructor).toHaveBeenCalledWith(vueTarget)
     expect(mocks.createBranch).toHaveBeenCalledWith('chore/site-deps/pr-42')
     expect(mocks.bumpSiteDeps).toHaveBeenCalledWith('pnpm', 'tdesign-vue-next', ['@tdesign/site-components', '@tdesign/theme-generator'], undefined)
-  })
-
-  it('links the existing site deps PR for the mobile alias', async () => {
-    const url = 'https://github.com/Tencent/tdesign-vue-next/pull/123'
-    mocks.findOpenPrByHead.mockResolvedValue({ html_url: url })
-
-    await useTrigger(context('tdesign', '/pr-mobile-vue', false))
-
-    expect(mocks.findOpenPrByHead).toHaveBeenCalledWith('chore/site-deps/pr-42')
-    expect(mocks.gitConstructor).not.toHaveBeenCalled()
-    expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining(url))
   })
 })

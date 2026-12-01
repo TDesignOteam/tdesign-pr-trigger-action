@@ -30,11 +30,9 @@ Action 会合并该仓库的 `develop` 分支、重新生成快照，并将变�
 - [x] /pr-vue
 - [x] /pr-vue-next
 - [x] /pr-react
-- [x] /pr-mobile-vue
-- [x] /pr-mobile-react
 - [x] /pr-miniprogram
 
-主仓 PR 合并后评论，到对应组件仓库新建 PR 升级 `@tdesign/site-components` / `@tdesign/theme-generator` 站点依赖。主仓评论 `/pr-vue-next` / `/pr-react` 即可：依赖更新会覆盖同仓库桌面端、AIGC 与移动端站点；`/pr-mobile-vue` / `/pr-mobile-react` 保留为别名，指向同一更新 PR。
+主仓 PR 合并后评论，到对应组件仓库新建 PR 升级 `@tdesign/site-components` / `@tdesign/theme-generator` 站点依赖。`/pr-vue-next` / `/pr-react` 的依赖更新覆盖同仓库桌面端、AIGC 与移动端站点。
 
 ## tdesign-icons
 
