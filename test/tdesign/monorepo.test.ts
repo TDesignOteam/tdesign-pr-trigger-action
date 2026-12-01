@@ -108,11 +108,8 @@ describe('tdesign-react monorepo triggers', () => {
     expect(mocks.githubConstructor).toHaveBeenCalledWith(target)
     expect(mocks.createBranch).toHaveBeenCalledWith('chore/submodule/common-pr-42')
     expect(mocks.updateSubmodule).toHaveBeenCalledWith('packages/common')
-    expect(mocks.corepackEnable).toHaveBeenCalled()
-    expect(mocks.exec).toHaveBeenCalledWith('pnpm', ['run', 'api:css:mobile', 'all'], reactDir)
     expect(mocks.commit.mock.calls).toEqual([
       ['chore(submodule): update common'],
-      ['docs: update css vars'],
     ])
     const [,, body] = mocks.createPR.mock.calls[0]
     const entry = '- fix(Button): 修复共享样式 @contributor ([common#42](https://github.com/Tencent/tdesign-common/pull/42))'
@@ -236,7 +233,6 @@ describe('tdesign-vue-next monorepo triggers', () => {
     expect(mocks.gitConstructor).toHaveBeenCalledWith(vueTarget)
     expect(mocks.createBranch).toHaveBeenCalledWith('chore/submodule/common-pr-42')
     expect(mocks.updateSubmodule).toHaveBeenCalledWith('packages/common')
-    expect(mocks.exec).toHaveBeenCalledWith('pnpm', ['run', 'api:css:mobile', 'all'], vueDir)
     const [,, body] = mocks.createPR.mock.calls[0]
     const entry = '- fix(Button): shared CSS @contributor ([common#42](https://github.com/Tencent/tdesign-common/pull/42))'
     expect(body).toBe(`### 📝 更新日志\r\n\r\n#### tdesign-vue-next\r\n\r\n${entry}\r\n\r\n#### tdesign-mobile-vue\r\n\r\n${entry}\r\n`)

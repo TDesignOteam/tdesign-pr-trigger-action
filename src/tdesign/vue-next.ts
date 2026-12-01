@@ -13,7 +13,6 @@ export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-vue-next',
   commonSubmodule: 'packages/common',
   commonChangelogSections: changelogSections,
-  apiCssScript: 'api:css:mobile',
   iconsPackage: 'tdesign-icons-vue-next',
   iconsChangelogFile: 'packages/vue-next/CHANGELOG.md',
   iconsChangelogSections: changelogSections,

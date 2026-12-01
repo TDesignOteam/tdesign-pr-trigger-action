@@ -1,9 +1,8 @@
 import type { TriggerContext } from '../../commands/types'
 import type { RepoCommandConfig } from './repo-config'
 import { info } from '@actions/core'
-import { exec } from '@actions/exec'
 import { targetRepoProfiles } from '../../commands/definitions'
-import { adaptChangelogForRepo, addContributor, corepackEnable, GitHelper, GithubHelper } from '../../utils'
+import { adaptChangelogForRepo, addContributor, GitHelper, GithubHelper } from '../../utils'
 import { checkoutPr } from './pr-workspace'
 import { publishUpdatePr, reuseUpdatePr } from './update-pr'
 
@@ -14,17 +13,6 @@ async function commitCommonUpdate(gitHelper: GitHelper, config: RepoCommandConfi
     return false
   }
   await gitHelper.commit('chore(submodule): update common')
-  if (config.apiCssScript) {
-    const { packageManager } = targetRepoProfiles[config.targetRepo]
-    if (packageManager === 'pnpm') {
-      await corepackEnable()
-    }
-    await exec(packageManager, ['run', config.apiCssScript, 'all'], { cwd: `./${config.targetRepo}` })
-    if (await gitHelper.isNeedCommit()) {
-      await gitHelper.printDiff()
-      await gitHelper.commit('docs: update css vars')
-    }
-  }
   return true
 }
 

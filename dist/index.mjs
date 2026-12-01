@@ -36936,19 +36936,6 @@ async function commitCommonUpdate(gitHelper, config) {
 	await gitHelper.updateSubmodule(config.commonSubmodule);
 	if (!await gitHelper.isNeedCommit()) return false;
 	await gitHelper.commit("chore(submodule): update common");
-	if (config.apiCssScript) {
-		const { packageManager } = targetRepoProfiles[config.targetRepo];
-		if (packageManager === "pnpm") await corepackEnable();
-		await exec(packageManager, [
-			"run",
-			config.apiCssScript,
-			"all"
-		], { cwd: `./${config.targetRepo}` });
-		if (await gitHelper.isNeedCommit()) {
-			await gitHelper.printDiff();
-			await gitHelper.commit("docs: update css vars");
-		}
-	}
 	return true;
 }
 async function createCommonUpdatePr(context, config) {
@@ -37246,7 +37233,6 @@ const repoConfig$4 = {
 	targetRepo: "tdesign-react",
 	commonSubmodule: "packages/common",
 	commonChangelogSections: ["tdesign-react", "tdesign-mobile-react"],
-	apiCssScript: "api:css:mobile",
 	iconsPackage: "tdesign-icons-react",
 	iconsPackageJsonFiles: [
 		"packages/tdesign-react/package.json",
@@ -37298,7 +37284,6 @@ const repoConfig$2 = {
 	targetRepo: "tdesign-vue-next",
 	commonSubmodule: "packages/common",
 	commonChangelogSections: changelogSections,
-	apiCssScript: "api:css:mobile",
 	iconsPackage: "tdesign-icons-vue-next",
 	iconsChangelogFile: "packages/vue-next/CHANGELOG.md",
 	iconsChangelogSections: changelogSections,

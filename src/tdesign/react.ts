@@ -10,7 +10,6 @@ export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-react',
   commonSubmodule: 'packages/common',
   commonChangelogSections: ['tdesign-react', 'tdesign-mobile-react'],
-  apiCssScript: 'api:css:mobile',
   iconsPackage: 'tdesign-icons-react',
   iconsPackageJsonFiles: [
     'packages/tdesign-react/package.json',

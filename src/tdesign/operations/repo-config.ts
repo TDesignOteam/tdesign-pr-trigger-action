@@ -4,7 +4,6 @@ export interface RepoCommandConfig {
   targetRepo: TdesignRepo
   commonSubmodule?: string
   commonChangelogSections?: string[]
-  apiCssScript?: string
   iconsPackage?: string
   iconsPackageJsonFiles?: string[]
   iconsVersionFile?: string

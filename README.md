@@ -77,8 +77,8 @@ icons 发布 PR 合并后评论，到对应仓库新建 PR 升级 icons 依赖�
 - [x] /pr-miniprogram
 - [ ] /pr-flutter
 
-`/pr-react` 和 `/pr-mobile-react` 指向同一个 tdesign-react 更新 PR，更新 `packages/common` 后运行 `pnpm run api:css:mobile all`。未分包的 Common 日志同时写入 `tdesign-react` 和 `tdesign-mobile-react` 小节，分别随对应包发布。
-`/pr-vue-next` 和 `/pr-mobile-vue` 在 tdesign-vue-next 仓库共用同一流程，生成移动端 CSS 变量文档，未分包的 Common 日志分别写入两个 Vue 包小节。
+`/pr-react` 和 `/pr-mobile-react` 指向同一个 tdesign-react 更新 PR，只更新 `packages/common`。未分包的 Common 日志同时写入 `tdesign-react` 和 `tdesign-mobile-react` 小节，分别随对应包发布。
+`/pr-vue-next` 和 `/pr-mobile-vue` 在 tdesign-vue-next 仓库共用同一流程，未分包的 Common 日志分别写入两个 Vue 包小节。移动端 CSS 变量文档改由 `/update-cssvars` 指令单独更新。
 
 ## 组件仓库 (tdesign-vue / tdesign-vue-next / tdesign-react / tdesign-miniprogram)
 
