@@ -1,0 +1,146 @@
+import type { TriggerContext } from '../../src/commands/types'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { updateSnapshotOnPr } from '../../src/tdesign/operations/update-snapshot'
+
+const mocks = vi.hoisted(() => ({
+  getPrData: vi.fn(),
+  addComment: vi.fn(),
+  clone: vi.fn(),
+  fetchPullRequestHead: vi.fn(),
+  initSubmodule: vi.fn(),
+  mergeWithStrategy: vi.fn(),
+  isNeedCommit: vi.fn(),
+  commitAll: vi.fn(),
+  pushToRepo: vi.fn(),
+  exec: vi.fn(),
+  corepackEnable: vi.fn(),
+}))
+
+vi.mock('@actions/exec', () => ({ exec: mocks.exec }))
+
+vi.mock('../../src/utils', () => ({
+  corepackEnable: mocks.corepackEnable,
+  GithubHelper: class {
+    getPrData = mocks.getPrData
+    addComment = mocks.addComment
+  },
+  GitHelper: class {
+    clone = mocks.clone
+    fetchPullRequestHead = mocks.fetchPullRequestHead
+    initSubmodule = mocks.initSubmodule
+    mergeWithStrategy = mocks.mergeWithStrategy
+    isNeedCommit = mocks.isNeedCommit
+    commitAll = mocks.commitAll
+    pushToRepo = mocks.pushToRepo
+  },
+}))
+
+function createContext(args?: string): TriggerContext {
+  return {
+    owner: 'Tencent',
+    repo: 'tdesign-vue-next',
+    pr_number: 42,
+    token: 'test-token',
+    trigger: '/update-snapshot',
+    dry_run: true,
+    args,
+  }
+}
+
+describe('/update-snapshot [pc|mobile]', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mocks.getPrData.mockResolvedValue({
+      merged: false,
+      head: {
+        repo: { full_name: 'contributor/tdesign-vue-next' },
+        ref: 'feature',
+      },
+    })
+    mocks.isNeedCommit.mockResolvedValue(true)
+  })
+
+  const config = {
+    targetRepo: 'tdesign-vue-next',
+    snapshotScript: { pc: 'test:pc:update', mobile: 'test:mobile:update' },
+    recursiveScripts: false,
+  } as const
+
+  it.each([
+    { args: 'pc', script: 'test:pc:update' },
+    { args: 'mobile', script: 'test:mobile:update' },
+  ])('带 $args 参数时只运行对应端的快照脚本', async ({ args, script }) => {
+    await updateSnapshotOnPr(createContext(args), config)
+
+    expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining(args))
+    expect(mocks.exec.mock.calls).toEqual([
+      [
+        'pnpm',
+        ['install'],
+        { cwd: './tdesign-vue-next' },
+      ],
+      [
+        'pnpm',
+        ['run', script],
+        { cwd: './tdesign-vue-next' },
+      ],
+    ])
+  })
+
+  it('不带参数时两端快照都更新', async () => {
+    await updateSnapshotOnPr(createContext(), config)
+
+    expect(mocks.exec.mock.calls).toEqual([
+      [
+        'pnpm',
+        ['install'],
+        { cwd: './tdesign-vue-next' },
+      ],
+      [
+        'pnpm',
+        ['run', 'test:pc:update'],
+        { cwd: './tdesign-vue-next' },
+      ],
+      [
+        'pnpm',
+        ['run', 'test:mobile:update'],
+        { cwd: './tdesign-vue-next' },
+      ],
+    ])
+  })
+
+  it.each([
+    { script: 'test:update' },
+    {
+      script: ['test:unit', 'test:snap'],
+    },
+  ])('未拆分端的 $script 配置忽略参数照常运行', async ({ script }) => {
+    await updateSnapshotOnPr(createContext('pc'), {
+      targetRepo: 'tdesign-vue-next',
+      snapshotScript: script,
+      recursiveScripts: false,
+    })
+
+    const commands = (Array.isArray(script)
+      ? script
+      : [script]).map(name => [
+      'pnpm',
+      ['run', name],
+      { cwd: './tdesign-vue-next' },
+    ])
+    expect(mocks.exec.mock.calls).toEqual([
+      [
+        'pnpm',
+        ['install'],
+        { cwd: './tdesign-vue-next' },
+      ],
+      ...commands,
+    ])
+  })
+
+  it('参数不是 pc / mobile 时提示用法', async () => {
+    await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow('未支持的快照端: web')
+    expect(mocks.exec).not.toHaveBeenCalled()
+    expect(mocks.pushToRepo).not.toHaveBeenCalled()
+  })
+})

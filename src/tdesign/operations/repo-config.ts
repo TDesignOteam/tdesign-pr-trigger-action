@@ -1,5 +1,10 @@
 import type { TdesignRepo } from '../../commands/types'
 
+export interface SnapshotScripts {
+  pc?: string | string[]
+  mobile?: string | string[]
+}
+
 export interface RepoCommandConfig {
   targetRepo: TdesignRepo
   commonSubmodule?: string
@@ -16,7 +21,7 @@ export interface RepoCommandConfig {
   sitePackageJsonFiles?: string[]
   updateBranchSuffix?: string
   snapshotConflictFiles?: string[]
-  snapshotScript?: string | string[]
+  snapshotScript?: string | string[] | SnapshotScripts
   coverageScript?: string | string[]
   cssvarsScript?: string | string[]
   recursiveScripts?: boolean
