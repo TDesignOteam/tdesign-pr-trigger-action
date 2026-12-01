@@ -12,15 +12,18 @@ import { readWorkspaceManifest } from '@pnpm/workspace.read-manifest'
 export const SKIP_CHANGELOG_REG = /\[x\] 本条 PR 不需要纳入 Changelog/i
 export const CHANGELOG_REG = /-\s([A-Z]+)(?:\(([A-Z\s_-]*)\))?\s*:\s*(.+)/i
 export const REMOVE_SKIP_CHANGELOG_REG = /-\s\[ \] 本条 PR 不需要纳入 Changelog\r\n?/gi
-export const CHANGELOG_SECTION_REG = /(### 📝 更新日志\r\n)([\r\n]*)(.*)/
+export const CHANGELOG_SECTION_REG = /^(### 📝 更新日志[ \t]*(\r?\n))([\s\S]*?)(?=^#{1,3}[ \t]|(?![\s\S]))/m
 export function addContributor(body: string, contributor: string, link?: string): string {
   if (SKIP_CHANGELOG_REG.test(body)) {
     info(`不需要纳入 Changelog`)
     return body
   }
 
+  const newline = body.includes('\r\n')
+    ? '\r\n'
+    : '\n'
   let isSkip = true
-  return body.split('\r\n').map((item) => {
+  return body.split(/\r?\n/).map((item) => {
     if (['', '<!--', '-->'].includes(item)) {
       return item
     }
@@ -43,10 +46,10 @@ export function addContributor(body: string, contributor: string, link?: string)
       isSkip = false
     }
     return item
-  }).join('\r\n')
+  }).join(newline)
 }
 
-export function adaptChangelogForRepo(body: string, repo: TdesignRepo): string {
+export function adaptChangelogForRepo(body: string, repo: TdesignRepo, sections: string[] = [repo]): string {
   if (SKIP_CHANGELOG_REG.test(body)) {
     info(`不需要纳入 Changelog`)
     return body
@@ -55,22 +58,21 @@ export function adaptChangelogForRepo(body: string, repo: TdesignRepo): string {
     return body
   }
 
-  // 先移除 "[ ] 本条 PR 不需要纳入 Changelog" 这一行
-  let updatedBody = body.replace(REMOVE_SKIP_CHANGELOG_REG, '')
-
-  // 使用正则表达式在 "### 📝 更新日志" 后插入 repoType
-  const match = updatedBody.match(CHANGELOG_SECTION_REG)
-
-  if (match) {
-    const [, changelogHeader, whitespace, rest] = match
-    updatedBody = updatedBody.replace(
-      CHANGELOG_SECTION_REG,
-      `${changelogHeader}${whitespace}#### ${repo}\r\n\r\n${rest}`,
-    )
-    info(`为 ${repo} 适配新的变更日志标识`)
-  }
-
-  return updatedBody
+  return body.replace(CHANGELOG_SECTION_REG, (block, header: string, newline: string, changelog: string) => {
+    if (/^####[ \t]+\S/m.test(changelog)) {
+      return block
+    }
+    const content = changelog.replace(REMOVE_SKIP_CHANGELOG_REG, '')
+    const entries = content.trim()
+    if (!entries) {
+      return block
+    }
+    const separator = newline.repeat(2)
+    const grouped = sections.map(section => `#### ${section}${separator}${entries}`).join(separator)
+    const leadingWhitespace = content.slice(0, content.indexOf(entries))
+    const trailingWhitespace = content.slice(content.trimEnd().length)
+    return `${header}${leadingWhitespace}${grouped}${trailingWhitespace}`
+  })
 }
 
 export interface CreatePRContext {
@@ -186,20 +188,36 @@ export function changelogSectionToEntries(section: string, scope = 'Icon', attri
 }
 
 // 将变更日志填入目标仓库 PR 模板的「### 📝 更新日志」部分
-// sections 为需要填入的分组小节(如 tdesign-miniprogram 与 @tdesign/uniapp)，无匹配小节时回退普通模板插入
-export function buildPrBody(template: string, entries: string[], sections: string[]) {
+// 分包发布依赖包名小节，模板缺少小节时也要补齐
+export function buildPrBody(template: string, entries: string[], sections: string[], requireSections = false) {
   const entryText = entries.join('\r\n')
-  if (!template) {
+  if (!template && !requireSections) {
     return entryText
   }
-  let result = template
+  let result = template.replace(/\r?\n/g, '\r\n')
   let matched = false
+  const missing: string[] = []
   for (const section of sections) {
-    const sectionReg = new RegExp(`(####\\s+${escapeRegExp(section)}\\r\\n)(<!--[\\s\\S]*?-->[^\\r\\n]*\\r\\n)?`)
+    const sectionReg = new RegExp(`(^####[ \\t]+${escapeRegExp(section)}[ \\t]*(?:\\r\\n|$))(<!--[\\s\\S]*?-->[^\\r\\n]*\\r\\n)?`, 'm')
     if (sectionReg.test(result)) {
       matched = true
-      result = result.replace(sectionReg, (match, p1: string, comment = '') => `${p1}${comment}\r\n${entryText}\r\n`)
+      result = result.replace(sectionReg, (_match, heading: string, comment = '') => {
+        return `${heading.trimEnd()}\r\n${comment}\r\n${entryText}\r\n`
+      })
     }
+    else if (requireSections) {
+      missing.push(section)
+    }
+  }
+  if (missing.length) {
+    const grouped = missing.map(section => `#### ${section}\r\n\r\n${entryText}`).join('\r\n\r\n')
+    if (CHANGELOG_SECTION_REG.test(result)) {
+      return result.replace(CHANGELOG_SECTION_REG, block => `${block.trimEnd()}\r\n\r\n${grouped}\r\n\r\n`)
+    }
+    const prefix = result
+      ? `${result.trimEnd()}\r\n\r\n`
+      : ''
+    return `${prefix}### 📝 更新日志\r\n\r\n${grouped}`
   }
   if (matched) {
     return result
@@ -236,7 +254,7 @@ function escapeRegExp(str: string) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-export async function bumpPackageDeps(repo: string, deps: string[], versions: Record<string, string> = {}) {
+export async function bumpPackageDeps(repo: string, deps: string[], versions: Record<string, string> = {}, packageJsonFiles?: string[]) {
   const latestVersions = { ...versions }
   for (const dep of deps) {
     if (!latestVersions[dep]) {
@@ -244,7 +262,8 @@ export async function bumpPackageDeps(repo: string, deps: string[], versions: Re
     }
   }
 
-  for (const filePath of findPackageJsonFiles(`./${repo}`)) {
+  const files = packageJsonFiles?.map(file => join(repo, file)) ?? findPackageJsonFiles(`./${repo}`)
+  for (const filePath of files) {
     const content = readFileSync(filePath, 'utf-8')
     let updated = content
     for (const dep of deps) {
@@ -323,9 +342,11 @@ export async function bumpIconsVersion(packageManager: string, repo: string) {
 
   await exec('git', ['status'], { cwd: `./${repo}` })
 }
-export async function bumpSiteDeps(packageManager: string, repo: string, deps: string[]) {
+export async function bumpSiteDeps(packageManager: string, repo: string, deps: string[], packageJsonFiles?: string[]) {
   if (packageManager === 'pnpm') {
-    const workspaceManifest = await readWorkspaceManifest(`./${repo}`)
+    const workspaceManifest = packageJsonFiles
+      ? undefined
+      : await readWorkspaceManifest(`./${repo}`)
     if (workspaceManifest && (workspaceManifest.catalog || workspaceManifest.catalogs)) {
       let updated = workspaceManifest
       for (const dep of deps) {
@@ -339,7 +360,7 @@ export async function bumpSiteDeps(packageManager: string, repo: string, deps: s
     }
     else {
       // pnpm update --latest 会连带更新其他依赖，改为直接改写 package.json 后重新安装
-      await bumpPackageDeps(repo, deps)
+      await bumpPackageDeps(repo, deps, {}, packageJsonFiles)
     }
   }
   else {

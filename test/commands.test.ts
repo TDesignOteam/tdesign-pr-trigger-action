@@ -32,8 +32,6 @@ describe('/update-site routing', () => {
     'tdesign-vue',
     'tdesign-vue-next',
     'tdesign-react',
-    'tdesign-mobile-vue',
-    'tdesign-mobile-react',
     'tdesign-miniprogram',
   ])('允许组件仓库 %s 更新站点', async (repo) => {
     const context = createContext(repo)
@@ -46,6 +44,8 @@ describe('/update-site routing', () => {
     'tdesign-icons',
     'tdesign-common',
     'tdesign-flutter',
+    'tdesign-mobile-vue',
+    'tdesign-mobile-react',
     'unknown-repo',
   ])('拒绝未适配仓库 %s 更新站点', async (repo) => {
     await expect(useTrigger(createContext(repo))).rejects.toThrow(`该仓库未适配: ${repo}`)
@@ -58,7 +58,7 @@ describe('/update-cssvars routing', () => {
     vi.clearAllMocks()
   })
 
-  it.each(['tdesign-mobile-vue', 'tdesign-mobile-react', 'tdesign-miniprogram'])('允许已适配仓库 %s 更新 CSS 变量文档', async (repo) => {
+  it.each(['tdesign-vue-next', 'tdesign-react', 'tdesign-miniprogram'])('允许已适配仓库 %s 更新 CSS 变量文档', async (repo) => {
     const context: TriggerContext = {
       ...createContext(repo),
       trigger: '/update-cssvars',
@@ -69,12 +69,12 @@ describe('/update-cssvars routing', () => {
 
   it.each([
     'tdesign-vue',
-    'tdesign-vue-next',
-    'tdesign-react',
     'tdesign',
     'tdesign-icons',
     'tdesign-common',
     'tdesign-flutter',
+    'tdesign-mobile-vue',
+    'tdesign-mobile-react',
     'unknown-repo',
   ])('拒绝未适配仓库 %s 更新 CSS 变量文档', async (repo) => {
     await expect(useTrigger({

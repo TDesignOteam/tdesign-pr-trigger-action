@@ -1,9 +1,9 @@
 import type { TriggerContext } from '../../src/commands/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { repoConfig as miniprogramConfig } from '../../src/tdesign/miniprogram'
-import { repoConfig as mobileReactConfig } from '../../src/tdesign/mobile-react'
-import { repoConfig as mobileVueConfig } from '../../src/tdesign/mobile-vue'
 import { updateCssvarsOnPr } from '../../src/tdesign/operations/update-cssvars'
+import { repoConfig as reactConfig } from '../../src/tdesign/react'
+import { repoConfig as vueNextConfig } from '../../src/tdesign/vue-next'
 
 const mocks = vi.hoisted(() => ({
   getPrData: vi.fn(),
@@ -60,21 +60,22 @@ describe('/update-cssvars', () => {
     }
   }
 
-  it.each([mobileVueConfig, mobileReactConfig])('在 $targetRepo 生成全部 CSS 变量文档并推送到 PR', async (config) => {
+  it.each([vueNextConfig, reactConfig])('在 $targetRepo 生成全部 CSS 变量文档并推送到 PR', async (config) => {
     await updateCssvarsOnPr(createContext(config.targetRepo), config)
 
     expect(mocks.fetchPullRequestHead).toHaveBeenCalledWith(42, 'pr-42')
     expect(mocks.initSubmodule).toHaveBeenCalledOnce()
     expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining('正在运行 CSS 变量文档更新'))
+    expect(mocks.corepackEnable).toHaveBeenCalledOnce()
     expect(mocks.exec.mock.calls).toEqual([
       [
-        'npm',
+        'pnpm',
         ['install'],
         { cwd: `./${config.targetRepo}` },
       ],
       [
-        'npm',
-        ['run', 'api:css', 'all'],
+        'pnpm',
+        ['run', 'api:css:mobile', 'all'],
         { cwd: `./${config.targetRepo}` },
       ],
     ])
@@ -109,14 +110,14 @@ describe('/update-cssvars', () => {
 
   it('没有变更时不创建提交', async () => {
     mocks.isNeedCommit.mockResolvedValue(false)
-    await updateCssvarsOnPr(createContext(mobileVueConfig.targetRepo), mobileVueConfig)
+    await updateCssvarsOnPr(createContext(vueNextConfig.targetRepo), vueNextConfig)
     expect(mocks.commitAll).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).toHaveBeenCalledOnce()
   })
 
   it('pR 已合并时不运行脚本或推送', async () => {
     mocks.getPrData.mockResolvedValue({ merged: true })
-    await updateCssvarsOnPr(createContext(mobileVueConfig.targetRepo), mobileVueConfig)
+    await updateCssvarsOnPr(createContext(vueNextConfig.targetRepo), vueNextConfig)
     expect(mocks.clone).not.toHaveBeenCalled()
     expect(mocks.exec).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()
@@ -124,7 +125,7 @@ describe('/update-cssvars', () => {
 
   it('生成失败时不提交或推送', async () => {
     mocks.exec.mockResolvedValueOnce(0).mockRejectedValueOnce(new Error('generation failed'))
-    await expect(updateCssvarsOnPr(createContext(mobileVueConfig.targetRepo), mobileVueConfig)).rejects.toThrow('generation failed')
+    await expect(updateCssvarsOnPr(createContext(vueNextConfig.targetRepo), vueNextConfig)).rejects.toThrow('generation failed')
     expect(mocks.commitAll).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()
   })

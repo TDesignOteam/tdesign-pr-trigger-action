@@ -3,7 +3,8 @@ import type { RepoCommandConfig } from './repo-config'
 import { endGroup, info, startGroup } from '@actions/core'
 import { exec } from '@actions/exec'
 import { targetRepoProfiles } from '../../commands/definitions'
-import { adaptChangelogForRepo, addContributor, buildPrBody, bumpIconsVersion, changelogSectionToEntries, corepackEnable, getChangelogFromRepo, getPkgLatestVersion, getPrTemplateFromRepo, GitHelper, GithubHelper } from '../../utils'
+import { adaptChangelogForRepo, addContributor, buildPrBody, bumpIconsVersion, bumpPackageDeps, changelogSectionToEntries, corepackEnable, getChangelogFromRepo, getPkgLatestVersion, getPrTemplateFromRepo, GitHelper, GithubHelper } from '../../utils'
+import { publishUpdatePr, reuseUpdatePr } from './update-pr'
 
 export const CND_ICONFONT_VERSION_REG = /https:\/\/tdesign\.gtimg\.com\/icon\/(\d+\.\d+\.\d+)\/fonts\/index\.css/
 
@@ -50,6 +51,17 @@ export async function createIconsUpdatePr(context: TriggerContext, config: RepoC
   info(`latestVersion: ${latestVersion}`)
   endGroup()
 
+  const branchName = `chore/icon/${packageName}/${latestVersion}${config.updateBranchSuffix ?? ''}`
+  const targetRepoHelper = new GithubHelper({
+    repo: targetRepo,
+    owner,
+    token: context.token,
+    dryRun: context.dry_run,
+  })
+  if (await reuseUpdatePr(context, githubHelper, targetRepoHelper, branchName)) {
+    return
+  }
+
   // 发布 PR 的描述不再携带日志，改从对应包的 CHANGELOG.md 按版本号提取，填入目标仓库 PR 模板
   let body = ''
   if (config.iconsChangelogFile && (packageName === 'cdn-iconfont' || latestVersion)) {
@@ -62,12 +74,12 @@ export async function createIconsUpdatePr(context: TriggerContext, config: RepoC
     const entries = changelogSectionToEntries(section, 'Icon', attribution)
     if (entries.length > 0) {
       const template = await getPrTemplateFromRepo(owner, targetRepo)
-      body = buildPrBody(template, entries, config.iconsChangelogSections ?? [targetRepo])
+      body = buildPrBody(template, entries, config.iconsChangelogSections ?? [targetRepo], Boolean(config.iconsChangelogSections))
     }
   }
   if (!body) {
     const link = `([icons#${context.pr_number}](https://github.com/Tencent/tdesign-icons/pull/${context.pr_number}))`
-    body = adaptChangelogForRepo(addContributor(prData.body || '', prData.user.login, link), targetRepo)
+    body = adaptChangelogForRepo(addContributor(prData.body || '', prData.user.login, link), targetRepo, config.iconsChangelogSections)
   }
   startGroup('body')
   info(`${body}`)
@@ -83,11 +95,15 @@ export async function createIconsUpdatePr(context: TriggerContext, config: RepoC
   if (packageManager === 'pnpm') {
     await corepackEnable()
   }
-  await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
-  const branchName = `chore/icon/${packageName}/${latestVersion}`
   await gitHelper.createBranch(branchName)
 
-  await bumpIconsVersion(packageManager, targetRepo)
+  if (config.iconsPackageJsonFiles) {
+    await bumpPackageDeps(targetRepo, [packageName], { [packageName]: latestVersion }, config.iconsPackageJsonFiles)
+  }
+  else {
+    await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
+    await bumpIconsVersion(packageManager, targetRepo)
+  }
   if (packageName === 'cdn-iconfont') {
     await miniprogramUpdateIcons(targetRepo, latestVersion)
   }
@@ -98,36 +114,22 @@ export async function createIconsUpdatePr(context: TriggerContext, config: RepoC
   const title = `feat(Icon): upgrade ${packageName} to ${latestVersion}`
   await gitHelper.commit(title)
 
-  const updateSnapScript = packageName === 'cdn-iconfont'
+  const updateSnapScripts = config.iconsSnapshotScript ?? (packageName === 'cdn-iconfont'
     ? 'test:snap-update'
-    : 'test:update'
+    : 'test:update')
 
-  if (targetRepo === 'tdesign-vue-next') {
-    await exec(packageManager, [
-      '-F',
-      '@tdesign/vue-next-test',
-      'run',
-      updateSnapScript,
-    ], { cwd: `./${targetRepo}` })
-  }
-  else {
-    await exec(packageManager, ['run', updateSnapScript], { cwd: `./${targetRepo}` })
+  for (const script of [updateSnapScripts].flat()) {
+    await exec(packageManager, ['run', script], { cwd: `./${targetRepo}` })
   }
 
   if (await gitHelper.isNeedCommit()) {
     await gitHelper.commit('chore: update snapshot')
   }
 
-  await gitHelper.push(branchName)
-
-  const targetRepoHelper = new GithubHelper({
-    repo: targetRepo,
-    owner,
-    token: context.token,
-    dryRun: context.dry_run,
+  await publishUpdatePr(context, githubHelper, targetRepoHelper, gitHelper, {
+    title,
+    branch: branchName,
+    body,
+    base: 'develop',
   })
-  const newPrData = await targetRepoHelper.createPR(title, branchName, body)
-  if (newPrData) {
-    githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 创建 PR 成功， 请查看 ${newPrData.html_url}`)
-  }
 }

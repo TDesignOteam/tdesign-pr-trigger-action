@@ -1,8 +1,6 @@
 import { handlers as commonRepoHandlers } from '../tdesign/common'
 import { handlers as iconsRepoHandlers } from '../tdesign/icons'
 import { handlers as miniprogramRepoHandlers } from '../tdesign/miniprogram'
-import { handlers as mobileReactRepoHandlers } from '../tdesign/mobile-react'
-import { handlers as mobileVueRepoHandlers } from '../tdesign/mobile-vue'
 import { handlers as reactRepoHandlers } from '../tdesign/react'
 import { handlers as tdesignRepoHandlers } from '../tdesign/tdesign'
 import { handlers as vueRepoHandlers } from '../tdesign/vue'
@@ -16,8 +14,6 @@ registerRepoHandlers('tdesign-icons', iconsRepoHandlers)
 registerRepoHandlers('tdesign-vue', vueRepoHandlers)
 registerRepoHandlers('tdesign-vue-next', vueNextRepoHandlers)
 registerRepoHandlers('tdesign-react', reactRepoHandlers)
-registerRepoHandlers('tdesign-mobile-vue', mobileVueRepoHandlers)
-registerRepoHandlers('tdesign-mobile-react', mobileReactRepoHandlers)
 registerRepoHandlers('tdesign-miniprogram', miniprogramRepoHandlers)
 
 registerGlobalHandlers({

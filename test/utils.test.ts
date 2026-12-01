@@ -166,6 +166,10 @@ describe('buildPrBody', () => {
   it('无模板时直接返回条目', () => {
     expect(buildPrBody('', entries, ['tdesign-vue'])).toBe('- feat(Icon): 新增 `check-1` 图标')
   })
+
+  it('分包发布在无模板时也生成包名小节', () => {
+    expect(buildPrBody('', entries, ['tdesign-mobile-react'], true)).toBe(`### 📝 更新日志\r\n\r\n#### tdesign-mobile-react\r\n\r\n${entries[0]}`)
+  })
 })
 
 describe('utils', () => {
@@ -215,6 +219,15 @@ describe('utils', () => {
       const body = adaptChangelogForRepo(pr_body, 'tdesign-react')
 
       expect(body).toMatchSnapshot()
+    })
+
+    it('保留已有的分包日志和跳过日志标记', () => {
+      const sections = ['tdesign-react', 'tdesign-mobile-react']
+      const grouped = '### 📝 更新日志\n\n#### tdesign-mobile-react\n\n- fix(Button): 修复移动端样式\n'
+      const skipped = '### 📝 更新日志\n\n- [x] 本条 PR 不需要纳入 Changelog\n'
+
+      expect(adaptChangelogForRepo(grouped, 'tdesign-react', sections)).toBe(grouped)
+      expect(adaptChangelogForRepo(skipped, 'tdesign-react', sections)).toBe(skipped)
     })
   })
 })

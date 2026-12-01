@@ -34,7 +34,7 @@
 
 ### /update-cssvars
 
-支持 `tdesign-mobile-vue`、`tdesign-mobile-react` 和 `tdesign-miniprogram`，在尚未合并的 PR 下评论以更新 CSS 变量文档。
+支持 `tdesign-vue-next`、`tdesign-react` 和 `tdesign-miniprogram`，在尚未合并的 PR 下评论以更新 CSS 变量文档。
 
 #### 自动运行了哪些
 

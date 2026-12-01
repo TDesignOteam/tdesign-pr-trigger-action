@@ -3,18 +3,23 @@ import type { RepoCommandConfig } from './repo-config'
 import { info } from '@actions/core'
 import { exec } from '@actions/exec'
 import { targetRepoProfiles } from '../../commands/definitions'
-import { adaptChangelogForRepo, addContributor, GitHelper, GithubHelper } from '../../utils'
+import { adaptChangelogForRepo, addContributor, corepackEnable, GitHelper, GithubHelper } from '../../utils'
 import { checkoutPr } from './pr-workspace'
+import { publishUpdatePr, reuseUpdatePr } from './update-pr'
 
 async function commitCommonUpdate(gitHelper: GitHelper, config: RepoCommandConfig) {
   await gitHelper.initSubmodule()
-  await gitHelper.updateSubmodule()
+  await gitHelper.updateSubmodule(config.commonSubmodule)
   if (!await gitHelper.isNeedCommit()) {
     return false
   }
   await gitHelper.commit('chore(submodule): update common')
-  if (config.runApiCss) {
-    await exec('npm', ['run', 'api:css', 'all'], { cwd: `./${config.targetRepo}` })
+  if (config.apiCssScript) {
+    const { packageManager } = targetRepoProfiles[config.targetRepo]
+    if (packageManager === 'pnpm') {
+      await corepackEnable()
+    }
+    await exec(packageManager, ['run', config.apiCssScript, 'all'], { cwd: `./${config.targetRepo}` })
     if (await gitHelper.isNeedCommit()) {
       await gitHelper.printDiff()
       await gitHelper.commit('docs: update css vars')
@@ -40,7 +45,18 @@ export async function createCommonUpdatePr(context: TriggerContext, config: Repo
   const link = `([common#${context.pr_number}](https://github.com/Tencent/tdesign-common/pull/${context.pr_number}))`
   let body = addContributor(prData.body || '', prData.user.login, link)
   const { owner } = targetRepoProfiles[targetRepo]
-  body = adaptChangelogForRepo(body, targetRepo)
+  body = adaptChangelogForRepo(body, targetRepo, config.commonChangelogSections)
+
+  const branchName = `chore/submodule/common-pr-${context.pr_number}`
+  const targetRepoHelper = new GithubHelper({
+    repo: targetRepo,
+    owner,
+    token: context.token,
+    dryRun: context.dry_run,
+  })
+  if (await reuseUpdatePr(context, githubHelper, targetRepoHelper, branchName)) {
+    return
+  }
 
   const gitHelper = new GitHelper({
     repo: targetRepo,
@@ -50,7 +66,6 @@ export async function createCommonUpdatePr(context: TriggerContext, config: Repo
   })
 
   const baseBranch = await gitHelper.clone()
-  const branchName = `chore/submodule/common-pr-${context.pr_number}`
   await gitHelper.createBranch(branchName)
   const title = `chore(submodule): update common`
   if (!await commitCommonUpdate(gitHelper, config)) {
@@ -58,18 +73,12 @@ export async function createCommonUpdatePr(context: TriggerContext, config: Repo
     githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n common 子模块已是最新，无需更新`)
     return true// nothing to commit
   }
-  await gitHelper.push(branchName)
-
-  const targetRepoHelper = new GithubHelper({
-    repo: targetRepo,
-    owner,
-    token: context.token,
-    dryRun: context.dry_run,
+  await publishUpdatePr(context, githubHelper, targetRepoHelper, gitHelper, {
+    title,
+    branch: branchName,
+    body,
+    base: baseBranch,
   })
-  const newPrData = await targetRepoHelper.createPR(title, branchName, body, baseBranch)
-  if (newPrData) {
-    githubHelper.addComment(context.pr_number, `> ${context.trigger}\r\n \r\n 创建 PR 成功， 请查看 ${newPrData.html_url}`)
-  }
 }
 
 export async function updateCommonOnPr(context: TriggerContext, config: RepoCommandConfig) {
@@ -84,7 +93,7 @@ export async function updateCommonOnPr(context: TriggerContext, config: RepoComm
     await workspace.gitHelper.checkoutSubmodulePr(submodulePath, commonPrNumber)
   }
   else {
-    await workspace.gitHelper.updateSubmodule()
+    await workspace.gitHelper.updateSubmodule(config.commonSubmodule)
   }
   if (await workspace.gitHelper.isNeedCommit()) {
     await workspace.gitHelper.commitAll(commonPrNumber

@@ -2,23 +2,36 @@ import type { RepoHandlers, TriggerContext } from '../commands/types'
 import type { RepoCommandConfig } from './operations/repo-config'
 import { createPrCommandHandlers } from './operations/pr-handlers'
 import { createCommonUpdatePr } from './operations/update-common'
+import { updateCssvarsOnPr } from './operations/update-cssvars'
 import { createIconsUpdatePr } from './operations/update-icons'
 import { createSiteDepsUpdatePr } from './operations/update-site-deps'
+
+const changelogSections = ['tdesign-vue-next', 'tdesign-mobile-vue']
+const snapshotScripts = ['test:vue:update', 'test:mobile:update']
 
 export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-vue-next',
   commonSubmodule: 'packages/common',
+  commonChangelogSections: changelogSections,
   iconsPackage: 'tdesign-icons-vue-next',
   iconsChangelogFile: 'packages/vue-next/CHANGELOG.md',
+  iconsChangelogSections: changelogSections,
+  iconsSnapshotScript: snapshotScripts,
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
-  snapshotConflictFiles: [
-    'packages/tdesign-vue-next/test/src/snap/__snapshots__/csr.test.ts.snap',
-    'packages/tdesign-vue-next/test/src/snap/__snapshots__/ssr.test.ts.snap',
-  ],
+  cssvarsScript: 'api:css:mobile',
+}
+
+const mobileRepoConfig: RepoCommandConfig = {
+  ...repoConfig,
+  apiCssScript: 'api:css:mobile',
 }
 
 export const updateCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, repoConfig)
+export const updateMobileCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, mobileRepoConfig)
 export const updateIconsAndCreatePr = (context: TriggerContext) => createIconsUpdatePr(context, repoConfig)
 export const updateSiteDepsAndCreatePr = (context: TriggerContext) => createSiteDepsUpdatePr(context, repoConfig)
 
-export const handlers: RepoHandlers = createPrCommandHandlers(repoConfig)
+export const handlers: RepoHandlers = {
+  ...createPrCommandHandlers(repoConfig),
+  '/update-cssvars': context => updateCssvarsOnPr(context, repoConfig),
+}
