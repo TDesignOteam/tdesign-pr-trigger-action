@@ -52,17 +52,6 @@
 2. 安装依赖：tdesign-vue-next / tdesign-react 在仓库根目录运行 `pnpm run api:css:mobile all`（移动端文档）；小程序运行 `pnpm run api:css all` 和 `pnpm run api:css:uni all`，同时更新小程序与 UniApp 文档
 3. 有变更时提交 `docs: update css vars`，推送到当前 PR
 
-### /resolve-conflict
-
-这个评论指令是在 `tdesign-api` 仓库使用，解决 `TDesign.db` 冲突问题
-
-#### 自动运行了哪些
-
-1. 合并 `main `分支
-2. 检查 `TDesign.db` 是否有冲突，如果有使用 `main` 分支 `TDesign.db`
-3. 运行 `api:upload`, 把 `api.json` 同步回 `TDesign.db`
-4. 提交变更，推送到 PR
-
 ## 使用小技巧
 
 指令太长不想记和手打怎么办
@@ -72,5 +61,3 @@
 ## 白名单
 
 需要github id 在[白名单](https://github.com/Tencent/tdesign/blob/main/.github/.pr-comment-ci-whitelist)才可以使用。
-
-`/resolve-conflict` [白名单](https://github.com/TDesignOteam/tdesign-api/blob/main/.github/CODEOWNERS)单独存在
