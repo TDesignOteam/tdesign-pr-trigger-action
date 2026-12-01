@@ -2,6 +2,7 @@ import type { RepoHandlers, TriggerContext } from '../commands/types'
 import type { RepoCommandConfig } from './operations/repo-config'
 import { createPrCommandHandlers } from './operations/pr-handlers'
 import { createCommonUpdatePr } from './operations/update-common'
+import { updateCssvarsOnPr } from './operations/update-cssvars'
 import { createIconsUpdatePr } from './operations/update-icons'
 import { createSiteDepsUpdatePr } from './operations/update-site-deps'
 
@@ -20,6 +21,7 @@ export const repoConfig: RepoCommandConfig = {
   iconsChangelogFile: 'packages/react/CHANGELOG.md',
   iconsChangelogSections: ['tdesign-react', 'tdesign-mobile-react'],
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
+  cssvarsScript: 'api:css:mobile',
   sitePackageJsonFiles: [
     'packages/tdesign-react/site/package.json',
     'packages/tdesign-react-aigc/site/package.json',
@@ -45,4 +47,7 @@ export const updateIconsAndCreatePr = (context: TriggerContext) => createIconsUp
 export const updateSiteDepsAndCreatePr = (context: TriggerContext) => createSiteDepsUpdatePr(context, repoConfig)
 export const updateMobileIconsAndCreatePr = (context: TriggerContext) => createIconsUpdatePr(context, mobileRepoConfig)
 
-export const handlers: RepoHandlers = createPrCommandHandlers(repoConfig)
+export const handlers: RepoHandlers = {
+  ...createPrCommandHandlers(repoConfig),
+  '/update-cssvars': context => updateCssvarsOnPr(context, repoConfig),
+}

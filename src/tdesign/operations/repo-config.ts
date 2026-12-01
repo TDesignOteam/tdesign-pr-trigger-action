@@ -18,5 +18,6 @@ export interface RepoCommandConfig {
   snapshotConflictFiles?: string[]
   snapshotScript?: string | string[]
   coverageScript?: string | string[]
+  cssvarsScript?: string | string[]
   recursiveScripts?: boolean
 }
