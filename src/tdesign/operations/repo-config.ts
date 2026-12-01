@@ -22,7 +22,7 @@ export interface RepoCommandConfig {
   updateBranchSuffix?: string
   snapshotConflictFiles?: string[]
   snapshotScript?: string | string[] | SnapshotScripts
-  coverageScript?: string | string[]
+  coverageScript?: string | string[] | SnapshotScripts
   cssvarsScript?: string | string[]
   recursiveScripts?: boolean
 }

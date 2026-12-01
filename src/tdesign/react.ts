@@ -30,6 +30,10 @@ export const repoConfig: RepoCommandConfig = {
     pc: 'test:update',
     mobile: 'test:mobile-snap-update',
   },
+  coverageScript: {
+    pc: 'generate:coverage-badge',
+    mobile: 'generate:coverage-badge:mobile',
+  },
   recursiveScripts: false,
 }
 

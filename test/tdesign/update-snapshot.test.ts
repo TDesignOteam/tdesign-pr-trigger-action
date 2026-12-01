@@ -143,7 +143,7 @@ describe('/update-snapshot [pc|mobile]', () => {
   })
 
   it('参数不是 pc / mobile 时提示用法', async () => {
-    await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow('未支持的快照端: web')
+    await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow('未支持的端别: web')
     expect(mocks.addComment).not.toHaveBeenCalled()
     expect(mocks.exec).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()
@@ -157,5 +157,16 @@ describe('/update-snapshot [pc|mobile]', () => {
     expect(mocks.updateComment).toHaveBeenCalledWith(101, expect.stringMatching(/❌.*snapshot failed/))
     expect(mocks.commitAll).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()
+  })
+
+  it('错误信息过长时评论只保留截断后的首行', async () => {
+    mocks.exec.mockRejectedValueOnce(new Error(`first line ${'x'.repeat(500)}\nstack line 1\nstack line 2`))
+
+    await expect(updateSnapshotOnPr(createContext('pc'), config)).rejects.toThrow()
+
+    const [, body] = mocks.updateComment.mock.calls[0]
+    expect(body).not.toContain('stack line')
+    expect(body.length).toBeLessThan(400)
+    expect(body).toContain('first line xxx')
   })
 })

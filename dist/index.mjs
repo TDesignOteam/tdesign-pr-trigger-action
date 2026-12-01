@@ -36909,10 +36909,14 @@ async function runPrScript(context, config, options) {
 		await gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch);
 		await updateProgressComment(`✅ ${options.progressComment}完成 CI: ${getRunLink()}`);
 	} catch (error) {
-		const reason = error instanceof Error ? error.message : String(error);
-		await updateProgressComment(`❌ ${options.progressComment}失败: ${reason} CI: ${getRunLink()}`);
+		await updateProgressComment(`❌ ${options.progressComment}失败: ${formatErrorReason(error)} CI: ${getRunLink()}`);
 		throw error;
 	}
+}
+const MAX_ERROR_LENGTH = 300;
+function formatErrorReason(error) {
+	const firstLine = (error instanceof Error ? error.message : String(error)).split("\n")[0].trim();
+	return firstLine.length > MAX_ERROR_LENGTH ? `${firstLine.slice(0, MAX_ERROR_LENGTH)}…` : firstLine;
 }
 // src/tdesign/operations/update-pr.ts
 async function reuseUpdatePr(context, source, target, branch) {
@@ -37013,11 +37017,26 @@ async function updateCommonOnPr(context, config) {
 	await workspace.gitHelper.mergeWithStrategy("origin/develop", { submodule: "ours" });
 	await workspace.gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch);
 }
+// src/tdesign/operations/script-targets.ts
+const TARGET_REG = /^(?:pc|mobile)$/i;
+function normalizeTarget(args) {
+	const target = (args || "").trim();
+	if (target && !TARGET_REG.test(target)) throw new Error(`未支持的端别: ${target}，仅支持 pc / mobile`);
+	return target;
+}
+function resolveTargetScript(script, target, fallback) {
+	if (typeof script === "object" && !Array.isArray(script)) {
+		if (target) return script[target.toLowerCase()] ?? [];
+		return [script.pc, script.mobile].flat().filter((item) => typeof item === "string");
+	}
+	return script ?? fallback;
+}
 // src/tdesign/operations/update-coverage.ts
 async function updateCoverageOnPr(context, config) {
+	const target = normalizeTarget(context.args);
 	await runPrScript(context, config, {
-		progressComment: "正在运行 coverage badge 更新",
-		script: config.coverageScript ?? "generate:coverage-badge",
+		progressComment: `正在运行${target ? ` ${target} ` : " "}coverage badge 更新`,
+		script: resolveTargetScript(config.coverageScript, target, "generate:coverage-badge"),
 		commitMessage: "chore: update coverage badge"
 	});
 }
@@ -37054,20 +37073,11 @@ const updateSite = async (context) => {
 	}
 };
 // src/tdesign/operations/update-snapshot.ts
-const SNAPSHOT_TARGET_REG = /^(?:pc|mobile)$/i;
-function resolveSnapshotScript(script, target) {
-	if (typeof script === "object" && !Array.isArray(script)) {
-		if (target) return script[target.toLowerCase()] ?? [];
-		return [script.pc, script.mobile].flat().filter((item) => typeof item === "string");
-	}
-	return script ?? "test:update";
-}
 async function updateSnapshotOnPr(context, config) {
-	const target = (context.args || "").trim();
-	if (target && !SNAPSHOT_TARGET_REG.test(target)) throw new Error(`未支持的快照端: ${target}，仅支持 pc / mobile`);
+	const target = normalizeTarget(context.args);
 	await runPrScript(context, config, {
 		progressComment: `正在运行${target ? ` ${target} ` : " "}快照更新`,
-		script: resolveSnapshotScript(config.snapshotScript, target),
+		script: resolveTargetScript(config.snapshotScript, target, "test:update"),
 		commitMessage: "chore: update snapshot",
 		merge: {
 			submodule: "theirs",
@@ -37278,6 +37288,10 @@ const repoConfig$4 = {
 		pc: "test:update",
 		mobile: "test:mobile-snap-update"
 	},
+	coverageScript: {
+		pc: "generate:coverage-badge",
+		mobile: "generate:coverage-badge:mobile"
+	},
 	recursiveScripts: false
 };
 const mobileRepoConfig$1 = {
@@ -37315,6 +37329,10 @@ const repoConfig$2 = {
 	iconsSnapshotScript: ["test:vue:update", "test:mobile:update"],
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
 	cssvarsScript: "api:css:mobile",
+	coverageScript: {
+		pc: "generate:coverage-badge",
+		mobile: "generate:coverage-badge:mobile"
+	},
 	snapshotScript: {
 		pc: "test:vue:update",
 		mobile: "test:mobile:update"

@@ -116,10 +116,20 @@ export async function runPrScript(context: TriggerContext, config: RepoCommandCo
     await updateProgressComment(`✅ ${options.progressComment}完成 CI: ${getRunLink()}`)
   }
   catch (error) {
-    const reason = error instanceof Error
-      ? error.message
-      : String(error)
-    await updateProgressComment(`❌ ${options.progressComment}失败: ${reason} CI: ${getRunLink()}`)
+    await updateProgressComment(`❌ ${options.progressComment}失败: ${formatErrorReason(error)} CI: ${getRunLink()}`)
     throw error
   }
+}
+
+// 评论中错误信息只保留首行并限长，完整错误查看 CI 日志
+const MAX_ERROR_LENGTH = 300
+
+function formatErrorReason(error: unknown) {
+  const message = error instanceof Error
+    ? error.message
+    : String(error)
+  const firstLine = message.split('\n')[0].trim()
+  return firstLine.length > MAX_ERROR_LENGTH
+    ? `${firstLine.slice(0, MAX_ERROR_LENGTH)}…`
+    : firstLine
 }

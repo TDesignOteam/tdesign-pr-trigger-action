@@ -18,6 +18,10 @@ export const repoConfig: RepoCommandConfig = {
   iconsSnapshotScript: ['test:vue:update', 'test:mobile:update'],
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
   cssvarsScript: 'api:css:mobile',
+  coverageScript: {
+    pc: 'generate:coverage-badge',
+    mobile: 'generate:coverage-badge:mobile',
+  },
   snapshotScript: {
     pc: 'test:vue:update',
     mobile: 'test:mobile:update',
