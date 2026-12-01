@@ -138,37 +138,6 @@ describe('tdesign-react monorepo triggers', () => {
     expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining(url))
   })
 
-  it('scopes mobile Icons manifests, snapshots, and the PR changelog', async () => {
-    mocks.getChangelogFromRepo.mockResolvedValue('## 🌈 0.6.13\n### 🚀 Features\n- Add icon')
-    mocks.getPrTemplateFromRepo.mockResolvedValue('### 📝 更新日志\r\n\r\n#### tdesign-react\r\n\r\n#### tdesign-mobile-react\r\n')
-
-    await useTrigger(context('tdesign-icons', '/pr-mobile-react'))
-
-    expect(mocks.gitConstructor).toHaveBeenCalledWith(target)
-    expect(mocks.bumpPackageDeps).toHaveBeenCalledWith('tdesign-react', ['tdesign-icons-react'], { 'tdesign-icons-react': '0.6.13' }, [
-      `${mobileDir}/package.json`,
-      `${mobileDir}/site/package.json`,
-    ])
-    expect(mocks.exec).toHaveBeenCalledWith('pnpm', ['run', 'test:mobile-snap-update'], reactDir)
-    expect(mocks.createPR).toHaveBeenCalledWith(
-      expect.any(String),
-      'chore/icon/tdesign-icons-react/0.6.13-mobile',
-      expect.stringContaining('#### tdesign-mobile-react\r\n\r\n- feat(Icon): Add icon'),
-      'develop',
-    )
-  })
-
-  it('keeps mobile Icons release notes under the package heading when the template lacks it', async () => {
-    mocks.getChangelogFromRepo.mockResolvedValue('## 🌈 0.6.13\n### 🚀 Features\n- Add icon')
-    mocks.getPrTemplateFromRepo.mockResolvedValue('### 📝 更新日志\n\n#### tdesign-react\n\n### ☑️ 请求合并前的自查清单')
-
-    await useTrigger(context('tdesign-icons', '/pr-mobile-react'))
-
-    const [,, body] = mocks.createPR.mock.calls[0]
-    const entry = '- feat(Icon): Add icon @contributor ([icons#42](https://github.com/Tencent/tdesign-icons/pull/42))'
-    expect(body).toBe(`### 📝 更新日志\r\n\r\n#### tdesign-react\r\n\r\n#### tdesign-mobile-react\r\n\r\n${entry}\r\n\r\n### ☑️ 请求合并前的自查清单`)
-  })
-
   it('keeps desktop and AIGC Icons manifests scoped while writing both package changelogs', async () => {
     mocks.getChangelogFromRepo.mockResolvedValue('## 🌈 0.6.13\n### 🚀 Features\n- Add icon')
     mocks.getPrTemplateFromRepo.mockResolvedValue('### 📝 更新日志\r\n\r\n#### tdesign-react\r\n\r\n#### @tdesign-react/chat\r\n\r\n#### tdesign-mobile-react\r\n')
@@ -256,11 +225,11 @@ describe('tdesign-vue-next monorepo triggers', () => {
     expect(body).toBe(`### 📝 更新日志\r\n\r\n#### tdesign-vue-next\r\n\r\n${entry}\r\n\r\n#### tdesign-mobile-vue\r\n\r\n${entry}\r\n`)
   })
 
-  it.each(vueTriggers)('updates the shared Icons catalog, snapshots, and changelogs via %s', async (trigger) => {
+  it('updates the shared Icons catalog, snapshots, and changelogs via /pr-vue-next', async () => {
     mocks.getChangelogFromRepo.mockResolvedValue('## 🌈 0.6.13\n### 🚀 Features\n- Add icon')
     mocks.getPrTemplateFromRepo.mockResolvedValue(template)
 
-    await useTrigger(context('tdesign-icons', trigger))
+    await useTrigger(context('tdesign-icons', '/pr-vue-next'))
 
     expect(mocks.gitConstructor).toHaveBeenCalledWith(vueTarget)
     expect(mocks.bumpIconsVersion).toHaveBeenCalledWith('pnpm', 'tdesign-vue-next')
@@ -281,16 +250,13 @@ describe('tdesign-vue-next monorepo triggers', () => {
     expect(mocks.bumpSiteDeps).toHaveBeenCalledWith('pnpm', 'tdesign-vue-next', ['@tdesign/site-components', '@tdesign/theme-generator'], undefined)
   })
 
-  it.each([
-    ['tdesign-icons', 'chore/icon/tdesign-icons-vue-next/0.6.13'],
-    ['tdesign', 'chore/site-deps/pr-42'],
-  ])('links the existing %s PR for the mobile alias', async (repo, branch) => {
+  it('links the existing site deps PR for the mobile alias', async () => {
     const url = 'https://github.com/Tencent/tdesign-vue-next/pull/123'
     mocks.findOpenPrByHead.mockResolvedValue({ html_url: url })
 
-    await useTrigger(context(repo, '/pr-mobile-vue', false))
+    await useTrigger(context('tdesign', '/pr-mobile-vue', false))
 
-    expect(mocks.findOpenPrByHead).toHaveBeenCalledWith(branch)
+    expect(mocks.findOpenPrByHead).toHaveBeenCalledWith('chore/site-deps/pr-42')
     expect(mocks.gitConstructor).not.toHaveBeenCalled()
     expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining(url))
   })

@@ -37267,17 +37267,12 @@ const repoConfig$4 = {
 };
 const mobileRepoConfig$1 = {
 	...repoConfig$4,
-	apiCssScript: "api:css:mobile",
-	iconsPackageJsonFiles: ["packages/tdesign-mobile-react/package.json", "packages/tdesign-mobile-react/site/package.json"],
-	iconsChangelogSections: ["tdesign-mobile-react"],
-	iconsSnapshotScript: "test:mobile-snap-update",
-	updateBranchSuffix: "-mobile"
+	apiCssScript: "api:css:mobile"
 };
 const updateCommonAndCreatePr$2 = (context) => createCommonUpdatePr(context, repoConfig$4);
 const updateMobileCommonAndCreatePr$1 = (context) => createCommonUpdatePr(context, mobileRepoConfig$1);
 const updateIconsAndCreatePr$4 = (context) => createIconsUpdatePr(context, repoConfig$4);
 const updateSiteDepsAndCreatePr$2 = (context) => createSiteDepsUpdatePr(context, repoConfig$4);
-const updateMobileIconsAndCreatePr = (context) => createIconsUpdatePr(context, mobileRepoConfig$1);
 const handlers$5 = {
 	...createPrCommandHandlers(repoConfig$4),
 	"/update-cssvars": (context) => updateCssvarsOnPr(context, repoConfig$4)
@@ -37424,8 +37419,6 @@ const handlers = {
 	"/pr-vue": updateIconsAndCreatePr$3,
 	"/pr-vue-next": updateIconsAndCreatePr$2,
 	"/pr-react": updateIconsAndCreatePr$4,
-	"/pr-mobile-vue": updateIconsAndCreatePr$2,
-	"/pr-mobile-react": updateMobileIconsAndCreatePr,
 	"/pr-miniprogram": updateIconsAndCreatePr$5,
 	"/pr-tdesign": updateIconsAndCreatePr,
 	"/pr-flutter": updateIconsAndCreatePr$1

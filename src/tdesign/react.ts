@@ -33,20 +33,12 @@ export const repoConfig: RepoCommandConfig = {
 const mobileRepoConfig: RepoCommandConfig = {
   ...repoConfig,
   apiCssScript: 'api:css:mobile',
-  iconsPackageJsonFiles: [
-    'packages/tdesign-mobile-react/package.json',
-    'packages/tdesign-mobile-react/site/package.json',
-  ],
-  iconsChangelogSections: ['tdesign-mobile-react'],
-  iconsSnapshotScript: 'test:mobile-snap-update',
-  updateBranchSuffix: '-mobile',
 }
 
 export const updateCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, repoConfig)
 export const updateMobileCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, mobileRepoConfig)
 export const updateIconsAndCreatePr = (context: TriggerContext) => createIconsUpdatePr(context, repoConfig)
 export const updateSiteDepsAndCreatePr = (context: TriggerContext) => createSiteDepsUpdatePr(context, repoConfig)
-export const updateMobileIconsAndCreatePr = (context: TriggerContext) => createIconsUpdatePr(context, mobileRepoConfig)
 
 export const handlers: RepoHandlers = {
   ...createPrCommandHandlers(repoConfig),

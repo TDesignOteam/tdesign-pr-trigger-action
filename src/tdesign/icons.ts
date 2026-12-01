@@ -10,8 +10,6 @@ export const handlers: RepoHandlers = {
   '/pr-vue': vueRepo.updateIconsAndCreatePr,
   '/pr-vue-next': vueNextRepo.updateIconsAndCreatePr,
   '/pr-react': reactRepo.updateIconsAndCreatePr,
-  '/pr-mobile-vue': vueNextRepo.updateIconsAndCreatePr,
-  '/pr-mobile-react': reactRepo.updateMobileIconsAndCreatePr,
   '/pr-miniprogram': miniprogramRepo.updateIconsAndCreatePr,
   '/pr-tdesign': tdesignRepo.updateIconsAndCreatePr,
   '/pr-flutter': flutterRepo.updateIconsAndCreatePr,
