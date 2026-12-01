@@ -19,9 +19,11 @@
 3. 检查 `common`子仓是否有冲突，如果有使用 `PR` 分支 `commit id` 指向
 4. 提交变更，推送到 PR
 
-### /update-snapshot
+### /update-snapshot [pc|mobile]
 
 更新 PR 测试快照，部分快照更新 `node` 版本大于 `18` 会出现差异
+
+仓库拆分了桌面端与移动端快照脚本时，评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新。
 
 #### 自动运行了哪些
 

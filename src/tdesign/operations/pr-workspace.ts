@@ -67,43 +67,59 @@ export async function runPrScript(context: TriggerContext, config: RepoCommandCo
   if (!workspace) {
     return
   }
-  await workspace.githubHelper.addComment(context.pr_number, `⏳ ${options.progressComment}。。。 CI: ${getRunLink()}`)
-
-  if (options.merge) {
-    await workspace.gitHelper.mergeWithStrategy('origin/develop', options.merge)
-  }
-
-  const targetRepo = config.targetRepo
-  const packageManager = targetRepoProfiles[targetRepo].packageManager
-  const scripts = Array.isArray(options.script)
-    ? options.script
-    : [options.script]
-  if (packageManager === 'pnpm') {
-    await corepackEnable()
-    await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
-    for (const script of scripts) {
-      const args = config.recursiveScripts === false
-        ? ['run', script]
-        : ['--recursive', 'run', script]
-      await exec(packageManager, [
-        ...args,
-        ...options.scriptArgs ?? [],
-      ], { cwd: `./${targetRepo}` })
-    }
-  }
-  else {
-    await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
-    for (const script of scripts) {
-      await exec(packageManager, [
-        'run',
-        script,
-        ...options.scriptArgs ?? [],
-      ], { cwd: `./${targetRepo}` })
+  const { githubHelper, gitHelper } = workspace
+  const progressComment = await githubHelper.addComment(context.pr_number, `⏳ ${options.progressComment}。。。 CI: ${getRunLink()}`)
+  const updateProgressComment = async (body: string) => {
+    if (progressComment?.id) {
+      await githubHelper.updateComment(progressComment.id, body)
     }
   }
 
-  if (await workspace.gitHelper.isNeedCommit()) {
-    await workspace.gitHelper.commitAll(options.commitMessage)
+  try {
+    if (options.merge) {
+      await gitHelper.mergeWithStrategy('origin/develop', options.merge)
+    }
+
+    const targetRepo = config.targetRepo
+    const packageManager = targetRepoProfiles[targetRepo].packageManager
+    const scripts = Array.isArray(options.script)
+      ? options.script
+      : [options.script]
+    if (packageManager === 'pnpm') {
+      await corepackEnable()
+      await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
+      for (const script of scripts) {
+        const args = config.recursiveScripts === false
+          ? ['run', script]
+          : ['--recursive', 'run', script]
+        await exec(packageManager, [
+          ...args,
+          ...options.scriptArgs ?? [],
+        ], { cwd: `./${targetRepo}` })
+      }
+    }
+    else {
+      await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
+      for (const script of scripts) {
+        await exec(packageManager, [
+          'run',
+          script,
+          ...options.scriptArgs ?? [],
+        ], { cwd: `./${targetRepo}` })
+      }
+    }
+
+    if (await gitHelper.isNeedCommit()) {
+      await gitHelper.commitAll(options.commitMessage)
+    }
+    await gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch)
+    await updateProgressComment(`✅ ${options.progressComment}完成 CI: ${getRunLink()}`)
   }
-  await workspace.gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch)
+  catch (error) {
+    const reason = error instanceof Error
+      ? error.message
+      : String(error)
+    await updateProgressComment(`❌ ${options.progressComment}失败: ${reason} CI: ${getRunLink()}`)
+    throw error
+  }
 }

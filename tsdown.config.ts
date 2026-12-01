@@ -34,8 +34,6 @@ export default defineConfig({
       'imurmurhash',
       'is-plain-obj',
       'js-yaml',
-      'ky',
-      'node-cnb',
       'read-yaml-file',
       'signal-exit',
       'sort-keys',

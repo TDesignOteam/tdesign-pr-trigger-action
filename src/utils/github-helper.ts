@@ -75,6 +75,23 @@ export class GithubHelper {
     return data
   }
 
+  async updateComment(comment_id: number, body: string) {
+    if (this.dryRun) {
+      startGroup('dry-run模式, 不运行updateComment')
+      info(`comment_id: ${comment_id}`)
+      info(`body: ${body}`)
+      endGroup()
+      return
+    }
+    const { data } = await this.octokit.rest.issues.updateComment({
+      owner: this.context.owner,
+      repo: this.context.repo,
+      comment_id,
+      body,
+    })
+    return data
+  }
+
   async addLabels(pr_number: number, labels: string[]) {
     if (this.dryRun) {
       startGroup('dry-run模式, 不运行addLabels')

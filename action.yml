@@ -20,9 +20,6 @@ inputs:
   dry-run:
     description: dry run
     required: false
-  branch:
-    description: branch name
-    required: false
 
 runs:
   using: node24
