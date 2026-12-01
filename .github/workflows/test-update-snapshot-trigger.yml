@@ -41,7 +41,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN}}
           owner: Tencent
-          repo: tdesign-vue-next
+          repo: tdesign-react
           pr_number: 1511
           trigger: /update-snapshot mobile
           dry-run: true
