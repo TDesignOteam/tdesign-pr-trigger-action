@@ -12,10 +12,6 @@ export function registerRepoHandlers(repo: string, handlers: RepoHandlers) {
   })
 }
 
-export function registerGlobalHandlers(handlers: RepoHandlers) {
-  Object.assign(globalHandlers, handlers)
-}
-
 function isRepoScopedTrigger(trigger: string) {
   return repoScopedTriggers.has(trigger)
 }
