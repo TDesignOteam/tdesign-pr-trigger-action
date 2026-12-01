@@ -5,6 +5,7 @@ import { updateSnapshotOnPr } from '../../src/tdesign/operations/update-snapshot
 const mocks = vi.hoisted(() => ({
   getPrData: vi.fn(),
   addComment: vi.fn(),
+  updateComment: vi.fn(),
   clone: vi.fn(),
   fetchPullRequestHead: vi.fn(),
   initSubmodule: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('../../src/utils', () => ({
   GithubHelper: class {
     getPrData = mocks.getPrData
     addComment = mocks.addComment
+    updateComment = mocks.updateComment
   },
   GitHelper: class {
     clone = mocks.clone
@@ -58,6 +60,7 @@ describe('/update-snapshot [pc|mobile]', () => {
       },
     })
     mocks.isNeedCommit.mockResolvedValue(true)
+    mocks.addComment.mockResolvedValue({ id: 101 })
   })
 
   const config = {
@@ -73,6 +76,7 @@ describe('/update-snapshot [pc|mobile]', () => {
     await updateSnapshotOnPr(createContext(args), config)
 
     expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining(args))
+    expect(mocks.updateComment).toHaveBeenCalledWith(101, expect.stringMatching(/✅.*完成/))
     expect(mocks.exec.mock.calls).toEqual([
       [
         'pnpm',
@@ -140,7 +144,18 @@ describe('/update-snapshot [pc|mobile]', () => {
 
   it('参数不是 pc / mobile 时提示用法', async () => {
     await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow('未支持的快照端: web')
+    expect(mocks.addComment).not.toHaveBeenCalled()
     expect(mocks.exec).not.toHaveBeenCalled()
+    expect(mocks.pushToRepo).not.toHaveBeenCalled()
+  })
+
+  it('快照脚本失败时评论改为失败状态并抛出错误', async () => {
+    mocks.exec.mockRejectedValueOnce(new Error('snapshot failed'))
+
+    await expect(updateSnapshotOnPr(createContext('pc'), config)).rejects.toThrow('snapshot failed')
+
+    expect(mocks.updateComment).toHaveBeenCalledWith(101, expect.stringMatching(/❌.*snapshot failed/))
+    expect(mocks.commitAll).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()
   })
 })
