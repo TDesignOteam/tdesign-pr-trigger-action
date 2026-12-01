@@ -23,7 +23,9 @@
 /update-snapshot
 ```
 
-Action 会合并该仓库的 `develop` 分支、重新生成快照，并将变更提交到当前 PR 分支，无需新建 PR。
+Action 会合并该仓库的 `develop` 分支、重新生成快照，并将变更提交到当前 PR 分支，无需新建 PR。桌面端与移动端快照拆分的 monorepo 仓库（tdesign-react / tdesign-vue-next）可加参数只更新一端：`/update-snapshot pc` 或 `/update-snapshot mobile`。
+
+PR 指令执行时 Action 会先回复一条 ⏳ 进行中评论（附 CI 运行链接），执行完成后自动改为 ✅ 完成，失败时改为 ❌ 并附错误信息。
 
 ## tdesign (主仓)
 
