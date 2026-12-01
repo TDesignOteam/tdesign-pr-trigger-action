@@ -21,7 +21,7 @@
 
 ### /update-snapshot [pc|mobile]
 
-在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。仓库拆分了桌面端与移动端快照脚本时，评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新
+在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
 
 #### 自动运行了哪些
 
@@ -34,7 +34,7 @@
 
 ### /update-coverage [pc|mobile]
 
-在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。仓库拆分了桌面端与移动端快照脚本时，评论 `/update-coverage pc` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新
+在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-coverage pc` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
 
 #### 自动运行了哪些
 

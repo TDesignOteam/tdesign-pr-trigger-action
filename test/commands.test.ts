@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import useTrigger from '../src/commands'
 import { updateCssvarsOnPr } from '../src/tdesign/operations/update-cssvars'
 import { updateSite } from '../src/tdesign/operations/update-site'
+import { updateSnapshotOnPr } from '../src/tdesign/operations/update-snapshot'
 
 vi.mock('../src/tdesign/operations/update-site', () => ({
   updateSite: vi.fn(),
@@ -10,6 +11,10 @@ vi.mock('../src/tdesign/operations/update-site', () => ({
 
 vi.mock('../src/tdesign/operations/update-cssvars', () => ({
   updateCssvarsOnPr: vi.fn(),
+}))
+
+vi.mock('../src/tdesign/operations/update-snapshot', () => ({
+  updateSnapshotOnPr: vi.fn(),
 }))
 
 function createContext(repo: string): TriggerContext {
@@ -93,4 +98,37 @@ it('不再支持已移除的 /upgrade-deps 指令', async () => {
   await expect(useTrigger(context)).resolves.toBeUndefined()
   expect(updateSite).not.toHaveBeenCalled()
   expect(updateCssvarsOnPr).not.toHaveBeenCalled()
+})
+
+describe('/update-snapshot routing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    'tdesign-vue',
+    'tdesign-vue-next',
+    'tdesign-react',
+    'tdesign-miniprogram',
+  ])('允许组件仓库 %s 更新快照', async (repo) => {
+    const context = {
+      ...createContext(repo),
+      trigger: '/update-snapshot' as Trigger,
+    }
+    await useTrigger(context)
+    expect(updateSnapshotOnPr).toHaveBeenCalledExactlyOnceWith(context, expect.objectContaining({ targetRepo: repo }))
+  })
+
+  it.each([
+    'tdesign',
+    'tdesign-icons',
+    'tdesign-common',
+    'unknown-repo',
+  ])('拒绝未适配仓库 %s 更新快照', async (repo) => {
+    await expect(useTrigger({
+      ...createContext(repo),
+      trigger: '/update-snapshot' as Trigger,
+    })).rejects.toThrow(`该仓库未适配: ${repo}`)
+    expect(updateSnapshotOnPr).not.toHaveBeenCalled()
+  })
 })

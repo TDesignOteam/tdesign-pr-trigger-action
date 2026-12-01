@@ -79,8 +79,8 @@ icons 发布 PR 合并后评论，到对应仓库新建 PR 升级 icons 依赖�
 ## 组件仓库 (tdesign-vue / tdesign-vue-next / tdesign-react / tdesign-miniprogram)
 
 - [x] /update-common [pr_number]: 在尚未合并的 PR 下评论，更新 common 子模块到最新，带编号时指向对应 common PR 的 head，合并 develop 后变更提交到当前 PR 分支
-- [x] /update-snapshot [pc|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。仓库拆分了桌面端与移动端快照脚本时，评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新
-- [x] /update-coverage [pc|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。仓库拆分了桌面端与移动端快照脚本时，评论 `/update-coverage pc` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新
+- [x] /update-snapshot [pc|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
+- [x] /update-coverage [pc|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-coverage pc` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
 - [x] /update-site: 合并 develop 到 main，触发官网更新（仅限上述组件仓库）
 
 ## CSS 变量文档 (tdesign-vue-next / tdesign-react / tdesign-miniprogram)
