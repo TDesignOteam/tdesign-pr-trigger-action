@@ -1,5 +1,5 @@
 import type { TriggerContext } from '../../src/commands/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateSnapshotOnPr } from '../../src/tdesign/operations/update-snapshot'
 
 const mocks = vi.hoisted(() => ({
@@ -52,6 +52,10 @@ function createContext(args?: string): TriggerContext {
 describe('/update-snapshot [pc|mobile]', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    // 评论中的 CI 链接取自环境变量，固定取值避免测试结果受运行环境影响
+    vi.stubEnv('GITHUB_SERVER_URL', 'https://github.com')
+    vi.stubEnv('GITHUB_REPOSITORY', 'Tencent/tdesign-vue-next')
+    vi.stubEnv('GITHUB_RUN_ID', '123456')
     mocks.getPrData.mockResolvedValue({
       merged: false,
       head: {
@@ -61,6 +65,10 @@ describe('/update-snapshot [pc|mobile]', () => {
     })
     mocks.isNeedCommit.mockResolvedValue(true)
     mocks.addComment.mockResolvedValue({ id: 101 })
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   const config = {
