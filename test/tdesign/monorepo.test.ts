@@ -82,6 +82,11 @@ const target = {
 }
 const reactDir = { cwd: './tdesign-react' }
 const mobileDir = 'packages/tdesign-mobile-react'
+// Common 日志只写入指令对应端的包小节
+const commonSections = {
+  '/pr-react': 'tdesign-react',
+  '/pr-mobile-react': 'tdesign-mobile-react',
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -124,7 +129,7 @@ describe('tdesign-react monorepo triggers', () => {
     }
     const [,, body] = mocks.createPR.mock.calls[0]
     const entry = '- fix(Button): 修复共享样式 @contributor ([common#42](https://github.com/Tencent/tdesign-common/pull/42))'
-    expect(body).toBe(`### 📝 更新日志\n\n#### tdesign-react\n\n${entry}\n\n#### tdesign-mobile-react\n\n${entry}\n\n### ☑️ 请求合并前的自查清单`)
+    expect(body).toBe(`### 📝 更新日志\n\n#### ${commonSections[trigger]}\n\n${entry}\n\n### ☑️ 请求合并前的自查清单`)
   })
 
   it('links the existing Common PR when the other React command already opened it', async () => {
@@ -188,8 +193,13 @@ describe('tdesign-vue-next monorepo triggers', () => {
   const vueDir = { cwd: './tdesign-vue-next' }
   const vueTriggers = ['/pr-vue-next', '/pr-mobile-vue'] as const
   const template = '### 📝 更新日志\r\n\r\n#### tdesign-vue-next\r\n\r\n#### tdesign-mobile-vue\r\n'
+  // Common 日志只写入指令对应端的包小节
+  const commonSections = {
+    '/pr-vue-next': 'tdesign-vue-next',
+    '/pr-mobile-vue': 'tdesign-mobile-vue',
+  }
 
-  it.each(vueTriggers)('updates Common once for both Vue packages via %s', async (trigger) => {
+  it.each(vueTriggers)('updates the shared Common submodule via %s', async (trigger) => {
     expect(prCommands[trigger].targetRepo).toBe('tdesign-vue-next')
     mocks.getPrData.mockResolvedValue({
       merged: true,
@@ -211,7 +221,7 @@ describe('tdesign-vue-next monorepo triggers', () => {
     }
     const [,, body] = mocks.createPR.mock.calls[0]
     const entry = '- fix(Button): shared CSS @contributor ([common#42](https://github.com/Tencent/tdesign-common/pull/42))'
-    expect(body).toBe(`### 📝 更新日志\r\n\r\n#### tdesign-vue-next\r\n\r\n${entry}\r\n\r\n#### tdesign-mobile-vue\r\n\r\n${entry}\r\n`)
+    expect(body).toBe(`### 📝 更新日志\r\n\r\n#### ${commonSections[trigger]}\r\n\r\n${entry}\r\n`)
   })
 
   it('updates the shared Icons catalog, snapshots, and changelogs via /pr-vue-next', async () => {
