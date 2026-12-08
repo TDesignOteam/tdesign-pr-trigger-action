@@ -6,15 +6,13 @@ import { updateCssvarsOnPr } from './operations/update-cssvars'
 import { createIconsUpdatePr } from './operations/update-icons'
 import { createSiteDepsUpdatePr } from './operations/update-site-deps'
 
-const changelogSections = ['tdesign-vue-next', 'tdesign-mobile-vue']
-
 export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-vue-next',
   commonSubmodule: 'packages/common',
-  commonChangelogSections: changelogSections,
+  commonChangelogSections: ['tdesign-vue-next'],
   iconsPackage: 'tdesign-icons-vue-next',
   iconsChangelogFile: 'packages/vue-next/CHANGELOG.md',
-  iconsChangelogSections: changelogSections,
+  iconsChangelogSections: ['tdesign-vue-next', 'tdesign-mobile-vue'],
   iconsSnapshotScript: ['test:vue:update', 'test:mobile:update'],
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
   cssvarsScript: 'api:css:mobile',
@@ -30,6 +28,7 @@ export const repoConfig: RepoCommandConfig = {
 
 const mobileRepoConfig: RepoCommandConfig = {
   ...repoConfig,
+  commonChangelogSections: ['tdesign-mobile-vue'],
   apiCssScript: 'api:css:mobile',
 }
 

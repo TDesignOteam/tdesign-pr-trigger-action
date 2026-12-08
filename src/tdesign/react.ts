@@ -9,7 +9,7 @@ import { createSiteDepsUpdatePr } from './operations/update-site-deps'
 export const repoConfig: RepoCommandConfig = {
   targetRepo: 'tdesign-react',
   commonSubmodule: 'packages/common',
-  commonChangelogSections: ['tdesign-react', 'tdesign-mobile-react'],
+  commonChangelogSections: ['tdesign-react'],
   iconsPackage: 'tdesign-icons-react',
   iconsPackageJsonFiles: [
     'packages/tdesign-react/package.json',
@@ -39,6 +39,7 @@ export const repoConfig: RepoCommandConfig = {
 
 const mobileRepoConfig: RepoCommandConfig = {
   ...repoConfig,
+  commonChangelogSections: ['tdesign-mobile-react'],
   apiCssScript: 'api:css:mobile',
 }
 

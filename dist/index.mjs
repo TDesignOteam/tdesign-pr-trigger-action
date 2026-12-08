@@ -37267,7 +37267,7 @@ const handlers$6 = {
 const repoConfig$4 = {
 	targetRepo: "tdesign-react",
 	commonSubmodule: "packages/common",
-	commonChangelogSections: ["tdesign-react", "tdesign-mobile-react"],
+	commonChangelogSections: ["tdesign-react"],
 	iconsPackage: "tdesign-icons-react",
 	iconsPackageJsonFiles: [
 		"packages/tdesign-react/package.json",
@@ -37296,6 +37296,7 @@ const repoConfig$4 = {
 };
 const mobileRepoConfig$1 = {
 	...repoConfig$4,
+	commonChangelogSections: ["tdesign-mobile-react"],
 	apiCssScript: "api:css:mobile"
 };
 const updateCommonAndCreatePr$2 = (context) => createCommonUpdatePr(context, repoConfig$4);
@@ -37318,14 +37319,13 @@ const updateIconsAndCreatePr$3 = (context) => createIconsUpdatePr(context, repoC
 const updateSiteDepsAndCreatePr$1 = (context) => createSiteDepsUpdatePr(context, repoConfig$3);
 const handlers$4 = createPrCommandHandlers(repoConfig$3);
 // src/tdesign/vue-next.ts
-const changelogSections = ["tdesign-vue-next", "tdesign-mobile-vue"];
 const repoConfig$2 = {
 	targetRepo: "tdesign-vue-next",
 	commonSubmodule: "packages/common",
-	commonChangelogSections: changelogSections,
+	commonChangelogSections: ["tdesign-vue-next"],
 	iconsPackage: "tdesign-icons-vue-next",
 	iconsChangelogFile: "packages/vue-next/CHANGELOG.md",
-	iconsChangelogSections: changelogSections,
+	iconsChangelogSections: ["tdesign-vue-next", "tdesign-mobile-vue"],
 	iconsSnapshotScript: ["test:vue:update", "test:mobile:update"],
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
 	cssvarsScript: "api:css:mobile",
@@ -37340,6 +37340,7 @@ const repoConfig$2 = {
 };
 const mobileRepoConfig = {
 	...repoConfig$2,
+	commonChangelogSections: ["tdesign-mobile-vue"],
 	apiCssScript: "api:css:mobile"
 };
 const updateCommonAndCreatePr = (context) => createCommonUpdatePr(context, repoConfig$2);
