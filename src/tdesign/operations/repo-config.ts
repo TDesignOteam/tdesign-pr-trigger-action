@@ -1,8 +1,9 @@
 import type { TdesignRepo } from '../../commands/types'
 
 export interface SnapshotScripts {
-  pc?: string | string[]
+  web?: string | string[]
   mobile?: string | string[]
+  chat?: string | string[]
 }
 
 export interface RawCommand {

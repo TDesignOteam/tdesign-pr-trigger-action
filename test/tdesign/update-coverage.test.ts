@@ -49,7 +49,7 @@ function createContext(args?: string): TriggerContext {
   }
 }
 
-describe('/update-coverage [pc|mobile]', () => {
+describe('/update-coverage [web|mobile]', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     mocks.getPrData.mockResolvedValue({
@@ -65,12 +65,12 @@ describe('/update-coverage [pc|mobile]', () => {
 
   const config = {
     targetRepo: 'tdesign-react',
-    coverageScript: { pc: 'generate:coverage-badge', mobile: 'generate:coverage-badge:mobile' },
+    coverageScript: { web: 'generate:coverage-badge', mobile: 'generate:coverage-badge:mobile' },
     recursiveScripts: false,
   } as const
 
   it.each([
-    { args: 'pc', script: 'generate:coverage-badge' },
+    { args: 'web', script: 'generate:coverage-badge' },
     { args: 'mobile', script: 'generate:coverage-badge:mobile' },
   ])('带 $args 参数时只运行对应端的覆盖率脚本', async ({ args, script }) => {
     await updateCoverageOnPr(createContext(args), config)
@@ -114,7 +114,7 @@ describe('/update-coverage [pc|mobile]', () => {
   })
 
   it('未拆分端的配置忽略参数照常运行', async () => {
-    await updateCoverageOnPr(createContext('pc'), {
+    await updateCoverageOnPr(createContext('web'), {
       targetRepo: 'tdesign-react',
       coverageScript: 'generate:coverage-badge',
       recursiveScripts: false,
@@ -134,8 +134,14 @@ describe('/update-coverage [pc|mobile]', () => {
     ])
   })
 
-  it('参数不是 pc / mobile 时提示用法', async () => {
-    await expect(updateCoverageOnPr(createContext('web'), config)).rejects.toThrow('未支持的端别: web')
+  it('覆盖率不支持 chat 端时提示用法', async () => {
+    await expect(updateCoverageOnPr(createContext('chat'), config)).rejects.toThrow('未支持的端别: chat，当前仓库仅支持 web / mobile')
+    expect(mocks.addComment).not.toHaveBeenCalled()
+    expect(mocks.exec).not.toHaveBeenCalled()
+  })
+
+  it('参数不是 web / mobile / chat 时提示用法', async () => {
+    await expect(updateCoverageOnPr(createContext('pc'), config)).rejects.toThrow('未支持的端别: pc，仅支持 web / mobile / chat')
     expect(mocks.addComment).not.toHaveBeenCalled()
     expect(mocks.exec).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()

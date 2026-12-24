@@ -49,7 +49,7 @@ function createContext(args?: string): TriggerContext {
   }
 }
 
-describe('/update-snapshot [pc|mobile]', () => {
+describe('/update-snapshot [web|mobile|chat]', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     // 评论中的 CI 链接取自环境变量，固定取值避免测试结果受运行环境影响
@@ -73,13 +73,14 @@ describe('/update-snapshot [pc|mobile]', () => {
 
   const config = {
     targetRepo: 'tdesign-vue-next',
-    snapshotScript: { pc: 'test:pc:update', mobile: 'test:mobile:update' },
+    snapshotScript: { web: 'test:web:update', mobile: 'test:mobile:update', chat: 'test:chat:update' },
     recursiveScripts: false,
   } as const
 
   it.each([
-    { args: 'pc', script: 'test:pc:update' },
+    { args: 'web', script: 'test:web:update' },
     { args: 'mobile', script: 'test:mobile:update' },
+    { args: 'chat', script: 'test:chat:update' },
   ])('带 $args 参数时只运行对应端的快照脚本', async ({ args, script }) => {
     await updateSnapshotOnPr(createContext(args), config)
 
@@ -99,7 +100,7 @@ describe('/update-snapshot [pc|mobile]', () => {
     ])
   })
 
-  it('不带参数时两端快照都更新', async () => {
+  it('不带参数时所有端的快照都更新', async () => {
     await updateSnapshotOnPr(createContext(), config)
 
     expect(mocks.exec.mock.calls).toEqual([
@@ -110,12 +111,17 @@ describe('/update-snapshot [pc|mobile]', () => {
       ],
       [
         'pnpm',
-        ['run', 'test:pc:update'],
+        ['run', 'test:web:update'],
         { cwd: './tdesign-vue-next' },
       ],
       [
         'pnpm',
         ['run', 'test:mobile:update'],
+        { cwd: './tdesign-vue-next' },
+      ],
+      [
+        'pnpm',
+        ['run', 'test:chat:update'],
         { cwd: './tdesign-vue-next' },
       ],
     ])
@@ -127,7 +133,7 @@ describe('/update-snapshot [pc|mobile]', () => {
       script: ['test:unit', 'test:snap'],
     },
   ])('未拆分端的 $script 配置忽略参数照常运行', async ({ script }) => {
-    await updateSnapshotOnPr(createContext('pc'), {
+    await updateSnapshotOnPr(createContext('web'), {
       targetRepo: 'tdesign-vue-next',
       snapshotScript: script,
       recursiveScripts: false,
@@ -150,8 +156,18 @@ describe('/update-snapshot [pc|mobile]', () => {
     ])
   })
 
-  it('参数不是 pc / mobile 时提示用法', async () => {
-    await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow('未支持的端别: web')
+  it('配置未声明的端别时提示用法', async () => {
+    await expect(updateSnapshotOnPr(createContext('chat'), {
+      targetRepo: 'tdesign-vue-next',
+      snapshotScript: { web: 'test:web:update', mobile: 'test:mobile:update' },
+      recursiveScripts: false,
+    })).rejects.toThrow('未支持的端别: chat，当前仓库仅支持 web / mobile')
+    expect(mocks.addComment).not.toHaveBeenCalled()
+    expect(mocks.exec).not.toHaveBeenCalled()
+  })
+
+  it('参数不是 web / mobile / chat 时提示用法', async () => {
+    await expect(updateSnapshotOnPr(createContext('pc'), config)).rejects.toThrow('未支持的端别: pc，仅支持 web / mobile / chat')
     expect(mocks.addComment).not.toHaveBeenCalled()
     expect(mocks.exec).not.toHaveBeenCalled()
     expect(mocks.pushToRepo).not.toHaveBeenCalled()
@@ -160,7 +176,7 @@ describe('/update-snapshot [pc|mobile]', () => {
   it('快照脚本失败时评论改为失败状态并抛出错误', async () => {
     mocks.exec.mockRejectedValueOnce(new Error('snapshot failed'))
 
-    await expect(updateSnapshotOnPr(createContext('pc'), config)).rejects.toThrow('snapshot failed')
+    await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow('snapshot failed')
 
     expect(mocks.updateComment).toHaveBeenCalledWith(101, expect.stringMatching(/❌.*snapshot failed/))
     expect(mocks.commitAll).not.toHaveBeenCalled()
@@ -170,7 +186,7 @@ describe('/update-snapshot [pc|mobile]', () => {
   it('错误信息过长时评论只保留截断后的首行', async () => {
     mocks.exec.mockRejectedValueOnce(new Error(`first line ${'x'.repeat(500)}\nstack line 1\nstack line 2`))
 
-    await expect(updateSnapshotOnPr(createContext('pc'), config)).rejects.toThrow()
+    await expect(updateSnapshotOnPr(createContext('web'), config)).rejects.toThrow()
 
     const [, body] = mocks.updateComment.mock.calls[0]
     expect(body).not.toContain('stack line')

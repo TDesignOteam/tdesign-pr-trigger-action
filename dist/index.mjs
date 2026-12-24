@@ -37018,16 +37018,32 @@ async function updateCommonOnPr(context, config) {
 	await workspace.gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch);
 }
 // src/tdesign/operations/script-targets.ts
-const TARGET_REG = /^(?:pc|mobile)$/i;
+const TARGETS = [
+	"web",
+	"mobile",
+	"chat"
+];
+const TARGET_REG = /^(?:web|mobile|chat)$/i;
 function normalizeTarget(args) {
 	const target = (args || "").trim();
-	if (target && !TARGET_REG.test(target)) throw new Error(`未支持的端别: ${target}，仅支持 pc / mobile`);
+	if (target && !TARGET_REG.test(target)) throw new Error(`未支持的端别: ${target}，仅支持 ${TARGETS.join(" / ")}`);
 	return target;
 }
 function resolveTargetScript(script, target, fallback) {
 	if (typeof script === "object" && !Array.isArray(script)) {
-		if (target) return script[target.toLowerCase()] ?? [];
-		return [script.pc, script.mobile].flat().filter((item) => typeof item === "string");
+		if (target) {
+			const key = target.toLowerCase();
+			if (script[key] === void 0) {
+				const supported = TARGETS.filter((item) => script[item] !== void 0).join(" / ");
+				throw new Error(`未支持的端别: ${target}，当前仓库仅支持 ${supported}`);
+			}
+			return script[key] ?? [];
+		}
+		return [
+			script.web,
+			script.mobile,
+			script.chat
+		].flat().filter((item) => typeof item === "string");
 	}
 	return script ?? fallback;
 }
@@ -37294,11 +37310,12 @@ const repoConfig$4 = {
 		"packages/tdesign-mobile-react/site/package.json"
 	],
 	snapshotScript: {
-		pc: "test:update",
-		mobile: "test:mobile-snap-update"
+		web: "test:web:update",
+		chat: "test:chat:update",
+		mobile: "test:mobile:update"
 	},
 	coverageScript: {
-		pc: "generate:coverage-badge",
+		web: "generate:coverage-badge",
 		mobile: "generate:coverage-badge:mobile"
 	},
 	recursiveScripts: false
@@ -37345,11 +37362,11 @@ const repoConfig$2 = {
 		args: ["packages/common/scripts/generate-css-vars.mjs", "Mobile(Vue)"]
 	},
 	coverageScript: {
-		pc: "generate:coverage-badge",
+		web: "generate:coverage-badge",
 		mobile: "generate:coverage-badge:mobile"
 	},
 	snapshotScript: {
-		pc: "test:vue:update",
+		web: "test:web:update",
 		mobile: "test:mobile:update"
 	}
 };

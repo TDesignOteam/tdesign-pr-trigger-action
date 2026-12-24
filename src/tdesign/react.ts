@@ -30,11 +30,12 @@ export const repoConfig: RepoCommandConfig = {
     'packages/tdesign-mobile-react/site/package.json',
   ],
   snapshotScript: {
-    pc: 'test:update',
-    mobile: 'test:mobile-snap-update',
+    web: 'test:web:update',
+    chat: 'test:chat:update',
+    mobile: 'test:mobile:update',
   },
   coverageScript: {
-    pc: 'generate:coverage-badge',
+    web: 'generate:coverage-badge',
     mobile: 'generate:coverage-badge:mobile',
   },
   recursiveScripts: false,

@@ -20,11 +20,11 @@ export const repoConfig: RepoCommandConfig = {
     args: ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(Vue)'],
   },
   coverageScript: {
-    pc: 'generate:coverage-badge',
+    web: 'generate:coverage-badge',
     mobile: 'generate:coverage-badge:mobile',
   },
   snapshotScript: {
-    pc: 'test:vue:update',
+    web: 'test:web:update',
     mobile: 'test:mobile:update',
   },
 }

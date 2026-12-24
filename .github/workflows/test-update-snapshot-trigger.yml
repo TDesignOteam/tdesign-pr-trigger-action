@@ -6,7 +6,7 @@ on:
       - dist/*
 
 jobs:
-  update-snapshot-pc:
+  update-snapshot-web:
     runs-on: ubuntu-latest
     steps:
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
@@ -23,7 +23,7 @@ jobs:
           owner: Tencent
           repo: tdesign-react
           pr_number: 1511
-          trigger: /update-snapshot pc
+          trigger: /update-snapshot web
           dry-run: true
 
   update-snapshot-mobile:
@@ -44,4 +44,24 @@ jobs:
           repo: tdesign-react
           pr_number: 1511
           trigger: /update-snapshot mobile
+          dry-run: true
+
+  update-snapshot-chat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
+        with:
+          runtime: node@22
+          version: v12
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: test
+        uses: ./
+        with:
+          token: ${{ secrets.GITHUB_TOKEN}}
+          owner: Tencent
+          repo: tdesign-react
+          pr_number: 1511
+          trigger: /update-snapshot chat
           dry-run: true

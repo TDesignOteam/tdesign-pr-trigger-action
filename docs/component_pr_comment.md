@@ -19,9 +19,9 @@
 3. 检查 `common`子仓是否有冲突，如果有使用 `PR` 分支 `commit id` 指向
 4. 提交变更，推送到 PR
 
-### /update-snapshot [pc|mobile]
+### /update-snapshot [web|mobile|chat]
 
-在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
+在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。`web` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持，`chat` 参数仅 tdesign-react 支持：评论 `/update-snapshot web`、`/update-snapshot mobile` 或 `/update-snapshot chat` 只更新对应端，不带参数时所有端都更新；其他仓库忽略参数
 
 #### 自动运行了哪些
 
@@ -32,9 +32,9 @@
 5. 运行快照更新 `test:update`
 6. 提交变更，推送到 PR
 
-### /update-coverage [pc|mobile]
+### /update-coverage [web|mobile]
 
-在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-coverage pc` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
+在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。`web` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-coverage web` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
 
 #### 自动运行了哪些
 

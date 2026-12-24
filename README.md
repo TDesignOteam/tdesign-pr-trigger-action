@@ -23,7 +23,7 @@
 /update-snapshot
 ```
 
-Action 会合并该仓库的 `develop` 分支、重新生成快照，并将变更提交到当前 PR 分支，无需新建 PR。桌面端与移动端快照拆分的 monorepo 仓库（tdesign-react / tdesign-vue-next）可加参数只更新一端：`/update-snapshot pc` 或 `/update-snapshot mobile`。
+Action 会合并该仓库的 `develop` 分支、重新生成快照，并将变更提交到当前 PR 分支，无需新建 PR。按端拆分的 monorepo 仓库（tdesign-react / tdesign-vue-next）可加参数只更新一端：`/update-snapshot web` 或 `/update-snapshot mobile`；tdesign-react 还支持 `/update-snapshot chat`。
 
 PR 指令执行时 Action 会先回复一条 ⏳ 进行中评论（附 CI 运行链接），执行完成后自动改为 ✅ 完成，失败时改为 ❌ 并附错误信息。
 
@@ -79,8 +79,8 @@ icons 发布 PR 合并后评论，到对应仓库新建 PR 升级 icons 依赖�
 ## 组件仓库 (tdesign-vue / tdesign-vue-next / tdesign-react / tdesign-miniprogram)
 
 - [x] /update-common [pr_number]: 在尚未合并的 PR 下评论，更新 common 子模块到最新，带编号时指向对应 common PR 的 head，合并 develop 后变更提交到当前 PR 分支
-- [x] /update-snapshot [pc|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-snapshot pc` 或 `/update-snapshot mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
-- [x] /update-coverage [pc|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。`pc` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-coverage pc` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
+- [x] /update-snapshot [web|mobile|chat]: 在尚未合并的 PR 下评论，合并 develop 并更新测试快照，变更提交到当前 PR 分支。`web` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持，`chat` 参数仅 tdesign-react 支持：评论 `/update-snapshot web`、`/update-snapshot mobile` 或 `/update-snapshot chat` 只更新对应端，不带参数时所有端都更新；其他仓库忽略参数
+- [x] /update-coverage [web|mobile]: 在尚未合并的 PR 下评论，合并 develop 并更新覆盖率统计，变更提交到当前 PR 分支。`web` / `mobile` 参数仅 tdesign-react / tdesign-vue-next 支持：评论 `/update-coverage web` 或 `/update-coverage mobile` 只更新对应端，不带参数时两端都更新；其他仓库忽略参数
 - [x] /update-site: 合并 develop 到 main，触发官网更新（仅限上述组件仓库）
 
 ## CSS 变量文档 (tdesign-vue-next / tdesign-react / tdesign-miniprogram)
