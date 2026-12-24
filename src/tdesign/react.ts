@@ -20,7 +20,10 @@ export const repoConfig: RepoCommandConfig = {
   iconsChangelogFile: 'packages/react/CHANGELOG.md',
   iconsChangelogSections: ['tdesign-react', 'tdesign-mobile-react'],
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
-  cssvarsScript: 'api:css:mobile',
+  cssvarsScript: {
+    command: 'node',
+    args: ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(React)'],
+  },
   sitePackageJsonFiles: [
     'packages/tdesign-react/site/package.json',
     'packages/tdesign-react-aigc/site/package.json',
@@ -40,7 +43,10 @@ export const repoConfig: RepoCommandConfig = {
 const mobileRepoConfig: RepoCommandConfig = {
   ...repoConfig,
   commonChangelogSections: ['tdesign-mobile-react'],
-  apiCssScript: 'api:css:mobile',
+  apiCssScript: {
+    command: 'node',
+    args: ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(React)'],
+  },
 }
 
 export const updateCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, repoConfig)

@@ -15,11 +15,17 @@ async function commitCommonUpdate(gitHelper: GitHelper, config: RepoCommandConfi
   }
   await gitHelper.commit('chore(submodule): update common')
   if (config.apiCssScript) {
-    const { packageManager } = targetRepoProfiles[config.targetRepo]
-    if (packageManager === 'pnpm') {
-      await corepackEnable()
+    const apiCssScript = config.apiCssScript
+    if (typeof apiCssScript === 'string') {
+      const { packageManager } = targetRepoProfiles[config.targetRepo]
+      if (packageManager === 'pnpm') {
+        await corepackEnable()
+      }
+      await exec(packageManager, ['run', apiCssScript, 'all'], { cwd: `./${config.targetRepo}` })
     }
-    await exec(packageManager, ['run', config.apiCssScript, 'all'], { cwd: `./${config.targetRepo}` })
+    else {
+      await exec(apiCssScript.command, [...apiCssScript.args, 'all'], { cwd: `./${config.targetRepo}` })
+    }
     if (await gitHelper.isNeedCommit()) {
       await gitHelper.printDiff()
       await gitHelper.commit('docs: update css vars')

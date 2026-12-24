@@ -1,6 +1,6 @@
 import type { TriggerContext } from '../../commands/types'
 import type { MergeConflictStrategy } from '../../utils/git-helper'
-import type { RepoCommandConfig } from './repo-config'
+import type { RepoCommandConfig, ScriptCommand } from './repo-config'
 import process from 'node:process'
 import { info } from '@actions/core'
 import { exec } from '@actions/exec'
@@ -56,7 +56,7 @@ function getRunLink() {
 
 export interface RunPrScriptOptions {
   progressComment: string
-  script: string | string[]
+  script: ScriptCommand | ScriptCommand[]
   scriptArgs?: string[]
   commitMessage: string
   merge?: MergeConflictStrategy
@@ -87,26 +87,24 @@ export async function runPrScript(context: TriggerContext, config: RepoCommandCo
       : [options.script]
     if (packageManager === 'pnpm') {
       await corepackEnable()
-      await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
-      for (const script of scripts) {
-        const args = config.recursiveScripts === false
-          ? ['run', script]
-          : ['--recursive', 'run', script]
-        await exec(packageManager, [
-          ...args,
-          ...options.scriptArgs ?? [],
-        ], { cwd: `./${targetRepo}` })
-      }
     }
-    else {
-      await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
-      for (const script of scripts) {
-        await exec(packageManager, [
-          'run',
-          script,
+    await exec(packageManager, ['install'], { cwd: `./${targetRepo}` })
+    for (const script of scripts) {
+      if (typeof script !== 'string') {
+        await exec(script.command, [
+          ...script.args,
           ...options.scriptArgs ?? [],
         ], { cwd: `./${targetRepo}` })
+        continue
       }
+      const recursive = packageManager === 'pnpm' && config.recursiveScripts !== false
+      const args = recursive
+        ? ['--recursive', 'run', script]
+        : ['run', script]
+      await exec(packageManager, [
+        ...args,
+        ...options.scriptArgs ?? [],
+      ], { cwd: `./${targetRepo}` })
     }
 
     if (await gitHelper.isNeedCommit()) {

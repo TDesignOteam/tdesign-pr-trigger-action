@@ -36889,21 +36889,18 @@ async function runPrScript(context, config, options) {
 		const targetRepo = config.targetRepo;
 		const packageManager = targetRepoProfiles[targetRepo].packageManager;
 		const scripts = Array.isArray(options.script) ? options.script : [options.script];
-		if (packageManager === "pnpm") {
-			await corepackEnable();
-			await exec(packageManager, ["install"], { cwd: `./${targetRepo}` });
-			for (const script of scripts) await exec(packageManager, [...config.recursiveScripts === false ? ["run", script] : [
+		if (packageManager === "pnpm") await corepackEnable();
+		await exec(packageManager, ["install"], { cwd: `./${targetRepo}` });
+		for (const script of scripts) {
+			if (typeof script !== "string") {
+				await exec(script.command, [...script.args, ...options.scriptArgs ?? []], { cwd: `./${targetRepo}` });
+				continue;
+			}
+			await exec(packageManager, [...packageManager === "pnpm" && config.recursiveScripts !== false ? [
 				"--recursive",
 				"run",
 				script
-			], ...options.scriptArgs ?? []], { cwd: `./${targetRepo}` });
-		} else {
-			await exec(packageManager, ["install"], { cwd: `./${targetRepo}` });
-			for (const script of scripts) await exec(packageManager, [
-				"run",
-				script,
-				...options.scriptArgs ?? []
-			], { cwd: `./${targetRepo}` });
+			] : ["run", script], ...options.scriptArgs ?? []], { cwd: `./${targetRepo}` });
 		}
 		if (await gitHelper.isNeedCommit()) await gitHelper.commitAll(options.commitMessage);
 		await gitHelper.pushToRepo(workspace.headRepo, workspace.headBranch);
@@ -36943,13 +36940,16 @@ async function commitCommonUpdate(gitHelper, config) {
 	if (!await gitHelper.isNeedCommit()) return false;
 	await gitHelper.commit("chore(submodule): update common");
 	if (config.apiCssScript) {
-		const { packageManager } = targetRepoProfiles[config.targetRepo];
-		if (packageManager === "pnpm") await corepackEnable();
-		await exec(packageManager, [
-			"run",
-			config.apiCssScript,
-			"all"
-		], { cwd: `./${config.targetRepo}` });
+		const apiCssScript = config.apiCssScript;
+		if (typeof apiCssScript === "string") {
+			const { packageManager } = targetRepoProfiles[config.targetRepo];
+			if (packageManager === "pnpm") await corepackEnable();
+			await exec(packageManager, [
+				"run",
+				apiCssScript,
+				"all"
+			], { cwd: `./${config.targetRepo}` });
+		} else await exec(apiCssScript.command, [...apiCssScript.args, "all"], { cwd: `./${config.targetRepo}` });
 		if (await gitHelper.isNeedCommit()) {
 			await gitHelper.printDiff();
 			await gitHelper.commit("docs: update css vars");
@@ -37254,7 +37254,13 @@ const repoConfig$5 = {
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
 	snapshotScript: "test:snap-update",
 	coverageScript: ["cover", "badge"],
-	cssvarsScript: ["api:css", "api:css:uni"]
+	cssvarsScript: [{
+		command: "node",
+		args: ["packages/common/scripts/generate-css-vars.mjs", "Miniprogram"]
+	}, {
+		command: "node",
+		args: ["packages/common/scripts/generate-css-vars.mjs", "Uniapp"]
+	}]
 };
 const updateCommonAndCreatePr$3 = (context) => createCommonUpdatePr(context, repoConfig$5);
 const updateIconsAndCreatePr$5 = (context) => createIconsUpdatePr(context, repoConfig$5);
@@ -37278,7 +37284,10 @@ const repoConfig$4 = {
 	iconsChangelogFile: "packages/react/CHANGELOG.md",
 	iconsChangelogSections: ["tdesign-react", "tdesign-mobile-react"],
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
-	cssvarsScript: "api:css:mobile",
+	cssvarsScript: {
+		command: "node",
+		args: ["packages/common/scripts/generate-css-vars.mjs", "Mobile(React)"]
+	},
 	sitePackageJsonFiles: [
 		"packages/tdesign-react/site/package.json",
 		"packages/tdesign-react-aigc/site/package.json",
@@ -37297,7 +37306,10 @@ const repoConfig$4 = {
 const mobileRepoConfig$1 = {
 	...repoConfig$4,
 	commonChangelogSections: ["tdesign-mobile-react"],
-	apiCssScript: "api:css:mobile"
+	apiCssScript: {
+		command: "node",
+		args: ["packages/common/scripts/generate-css-vars.mjs", "Mobile(React)"]
+	}
 };
 const updateCommonAndCreatePr$2 = (context) => createCommonUpdatePr(context, repoConfig$4);
 const updateMobileCommonAndCreatePr$1 = (context) => createCommonUpdatePr(context, mobileRepoConfig$1);
@@ -37328,7 +37340,10 @@ const repoConfig$2 = {
 	iconsChangelogSections: ["tdesign-vue-next", "tdesign-mobile-vue"],
 	iconsSnapshotScript: ["test:vue:update", "test:mobile:update"],
 	siteDeps: ["@tdesign/site-components", "@tdesign/theme-generator"],
-	cssvarsScript: "api:css:mobile",
+	cssvarsScript: {
+		command: "node",
+		args: ["packages/common/scripts/generate-css-vars.mjs", "Mobile(Vue)"]
+	},
 	coverageScript: {
 		pc: "generate:coverage-badge",
 		mobile: "generate:coverage-badge:mobile"
@@ -37341,7 +37356,10 @@ const repoConfig$2 = {
 const mobileRepoConfig = {
 	...repoConfig$2,
 	commonChangelogSections: ["tdesign-mobile-vue"],
-	apiCssScript: "api:css:mobile"
+	apiCssScript: {
+		command: "node",
+		args: ["packages/common/scripts/generate-css-vars.mjs", "Mobile(Vue)"]
+	}
 };
 const updateCommonAndCreatePr = (context) => createCommonUpdatePr(context, repoConfig$2);
 const updateMobileCommonAndCreatePr = (context) => createCommonUpdatePr(context, mobileRepoConfig);

@@ -60,8 +60,8 @@ describe('/update-cssvars', () => {
     }
   }
 
-  it.each([vueNextConfig, reactConfig])('在 $targetRepo 生成全部 CSS 变量文档并推送到 PR', async (config) => {
-    await updateCssvarsOnPr(createContext(config.targetRepo), config)
+  it('在 tdesign-vue-next 运行生成脚本并推送到 PR', async () => {
+    await updateCssvarsOnPr(createContext(vueNextConfig.targetRepo), vueNextConfig)
 
     expect(mocks.fetchPullRequestHead).toHaveBeenCalledWith(42, 'pr-42')
     expect(mocks.initSubmodule).toHaveBeenCalledOnce()
@@ -71,12 +71,35 @@ describe('/update-cssvars', () => {
       [
         'pnpm',
         ['install'],
-        { cwd: `./${config.targetRepo}` },
+        { cwd: './tdesign-vue-next' },
       ],
       [
+        'node',
+        ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(Vue)', 'all'],
+        { cwd: './tdesign-vue-next' },
+      ],
+    ])
+    expect(mocks.commitAll).toHaveBeenCalledExactlyOnceWith('docs: update css vars')
+    expect(mocks.pushToRepo).toHaveBeenCalledExactlyOnceWith('contributor/mobile', 'feature')
+  })
+
+  it('在 tdesign-react 运行生成脚本并推送到 PR', async () => {
+    await updateCssvarsOnPr(createContext(reactConfig.targetRepo), reactConfig)
+
+    expect(mocks.fetchPullRequestHead).toHaveBeenCalledWith(42, 'pr-42')
+    expect(mocks.initSubmodule).toHaveBeenCalledOnce()
+    expect(mocks.addComment).toHaveBeenCalledWith(42, expect.stringContaining('正在运行 CSS 变量文档更新'))
+    expect(mocks.corepackEnable).toHaveBeenCalledOnce()
+    expect(mocks.exec.mock.calls).toEqual([
+      [
         'pnpm',
-        ['run', 'api:css:mobile', 'all'],
-        { cwd: `./${config.targetRepo}` },
+        ['install'],
+        { cwd: './tdesign-react' },
+      ],
+      [
+        'node',
+        ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(React)', 'all'],
+        { cwd: './tdesign-react' },
       ],
     ])
     expect(mocks.commitAll).toHaveBeenCalledExactlyOnceWith('docs: update css vars')
@@ -94,13 +117,13 @@ describe('/update-cssvars', () => {
         { cwd: './tdesign-miniprogram' },
       ],
       [
-        'pnpm',
-        ['run', 'api:css', 'all'],
+        'node',
+        ['packages/common/scripts/generate-css-vars.mjs', 'Miniprogram', 'all'],
         { cwd: './tdesign-miniprogram' },
       ],
       [
-        'pnpm',
-        ['run', 'api:css:uni', 'all'],
+        'node',
+        ['packages/common/scripts/generate-css-vars.mjs', 'Uniapp', 'all'],
         { cwd: './tdesign-miniprogram' },
       ],
     ])

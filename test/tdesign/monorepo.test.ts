@@ -114,8 +114,8 @@ describe('tdesign-react monorepo triggers', () => {
     expect(mocks.createBranch).toHaveBeenCalledWith('chore/submodule/common-pr-42')
     expect(mocks.updateSubmodule).toHaveBeenCalledWith('packages/common')
     if (trigger === '/pr-mobile-react') {
-      expect(mocks.corepackEnable).toHaveBeenCalled()
-      expect(mocks.exec).toHaveBeenCalledWith('pnpm', ['run', 'api:css:mobile', 'all'], reactDir)
+      expect(mocks.corepackEnable).not.toHaveBeenCalled()
+      expect(mocks.exec).toHaveBeenCalledWith('node', ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(React)', 'all'], reactDir)
       expect(mocks.commit.mock.calls).toEqual([
         ['chore(submodule): update common'],
         ['docs: update css vars'],
@@ -213,8 +213,8 @@ describe('tdesign-vue-next monorepo triggers', () => {
     expect(mocks.createBranch).toHaveBeenCalledWith('chore/submodule/common-pr-42')
     expect(mocks.updateSubmodule).toHaveBeenCalledWith('packages/common')
     if (trigger === '/pr-mobile-vue') {
-      expect(mocks.corepackEnable).toHaveBeenCalled()
-      expect(mocks.exec).toHaveBeenCalledWith('pnpm', ['run', 'api:css:mobile', 'all'], vueDir)
+      expect(mocks.corepackEnable).not.toHaveBeenCalled()
+      expect(mocks.exec).toHaveBeenCalledWith('node', ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(Vue)', 'all'], vueDir)
     }
     else {
       expect(mocks.exec).not.toHaveBeenCalled()

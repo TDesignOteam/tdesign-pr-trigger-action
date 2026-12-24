@@ -49,7 +49,7 @@
 #### 自动运行了哪些
 
 1. 检出当前 PR 分支，初始化 common 子仓
-2. 安装依赖：tdesign-vue-next / tdesign-react 在仓库根目录运行 `pnpm run api:css:mobile all`（移动端文档）；小程序运行 `pnpm run api:css all` 和 `pnpm run api:css:uni all`，同时更新小程序与 UniApp 文档
+2. 安装依赖：tdesign-vue-next 在仓库根目录运行 `node packages/common/scripts/generate-css-vars.mjs 'Mobile(Vue)' all`，tdesign-react 运行 `node packages/common/scripts/generate-css-vars.mjs 'Mobile(React)' all`（移动端文档）；小程序运行 `node packages/common/scripts/generate-css-vars.mjs Miniprogram all` 和 `node packages/common/scripts/generate-css-vars.mjs Uniapp all`，同时更新小程序与 UniApp 文档
 3. 有变更时提交 `docs: update css vars`，推送到当前 PR
 
 ## 使用小技巧

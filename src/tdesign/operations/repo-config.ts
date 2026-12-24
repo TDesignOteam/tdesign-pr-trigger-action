@@ -5,11 +5,18 @@ export interface SnapshotScripts {
   mobile?: string | string[]
 }
 
+export interface RawCommand {
+  command: string
+  args: string[]
+}
+
+export type ScriptCommand = string | RawCommand
+
 export interface RepoCommandConfig {
   targetRepo: TdesignRepo
   commonSubmodule?: string
   commonChangelogSections?: string[]
-  apiCssScript?: string
+  apiCssScript?: ScriptCommand
   iconsPackage?: string
   iconsPackageJsonFiles?: string[]
   iconsVersionFile?: string
@@ -23,6 +30,6 @@ export interface RepoCommandConfig {
   snapshotConflictFiles?: string[]
   snapshotScript?: string | string[] | SnapshotScripts
   coverageScript?: string | string[] | SnapshotScripts
-  cssvarsScript?: string | string[]
+  cssvarsScript?: ScriptCommand | ScriptCommand[]
   recursiveScripts?: boolean
 }

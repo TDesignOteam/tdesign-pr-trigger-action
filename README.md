@@ -74,7 +74,7 @@ icons 发布 PR 合并后评论，到对应仓库新建 PR 升级 icons 依赖�
 
 `/pr-react` 和 `/pr-mobile-react` 指向同一个 tdesign-react 更新 PR，只更新 `packages/common`。未分包的 Common 日志只写入指令对应端的包小节：`/pr-react` 写 `tdesign-react`，`/pr-mobile-react` 写 `tdesign-mobile-react`。
 `/pr-vue-next` 和 `/pr-mobile-vue` 在 tdesign-vue-next 仓库共用同一流程，未分包的 Common 日志同样只写入指令对应端：`/pr-vue-next` 写 `tdesign-vue-next` 小节，`/pr-mobile-vue` 写 `tdesign-mobile-vue` 小节。
-移动端指令 `/pr-mobile-react` / `/pr-mobile-vue` 更新 Common 后额外运行 `pnpm run api:css:mobile all` 刷新移动端 CSS 变量文档；桌面指令不运行。组件 PR 下也可用 `/update-cssvars` 单独更新。
+移动端指令 `/pr-mobile-vue` 更新 Common 后额外运行 `node packages/common/scripts/generate-css-vars.mjs 'Mobile(Vue)' all`，`/pr-mobile-react` 额外运行 `node packages/common/scripts/generate-css-vars.mjs 'Mobile(React)' all`，刷新移动端 CSS 变量文档；桌面指令不运行。组件 PR 下也可用 `/update-cssvars` 单独更新。
 
 ## 组件仓库 (tdesign-vue / tdesign-vue-next / tdesign-react / tdesign-miniprogram)
 
@@ -85,4 +85,4 @@ icons 发布 PR 合并后评论，到对应仓库新建 PR 升级 icons 依赖�
 
 ## CSS 变量文档 (tdesign-vue-next / tdesign-react / tdesign-miniprogram)
 
-- [x] /update-cssvars: 在尚未合并的 PR 下评论，更新 CSS 变量文档，并将变更提交到当前 PR 分支。tdesign-vue-next / tdesign-react 运行 `pnpm run api:css:mobile all`（移动端文档）；小程序运行 `pnpm run api:css all` 和 `pnpm run api:css:uni all`，同时更新小程序与 UniApp 文档
+- [x] /update-cssvars: 在尚未合并的 PR 下评论，更新 CSS 变量文档，并将变更提交到当前 PR 分支。tdesign-vue-next 运行 `node packages/common/scripts/generate-css-vars.mjs 'Mobile(Vue)' all`，tdesign-react 运行 `node packages/common/scripts/generate-css-vars.mjs 'Mobile(React)' all`（移动端文档）；小程序运行 `node packages/common/scripts/generate-css-vars.mjs Miniprogram all` 和 `node packages/common/scripts/generate-css-vars.mjs Uniapp all`，同时更新小程序与 UniApp 文档

@@ -15,7 +15,10 @@ export const repoConfig: RepoCommandConfig = {
   iconsChangelogSections: ['tdesign-vue-next', 'tdesign-mobile-vue'],
   iconsSnapshotScript: ['test:vue:update', 'test:mobile:update'],
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
-  cssvarsScript: 'api:css:mobile',
+  cssvarsScript: {
+    command: 'node',
+    args: ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(Vue)'],
+  },
   coverageScript: {
     pc: 'generate:coverage-badge',
     mobile: 'generate:coverage-badge:mobile',
@@ -29,7 +32,10 @@ export const repoConfig: RepoCommandConfig = {
 const mobileRepoConfig: RepoCommandConfig = {
   ...repoConfig,
   commonChangelogSections: ['tdesign-mobile-vue'],
-  apiCssScript: 'api:css:mobile',
+  apiCssScript: {
+    command: 'node',
+    args: ['packages/common/scripts/generate-css-vars.mjs', 'Mobile(Vue)'],
+  },
 }
 
 export const updateCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, repoConfig)

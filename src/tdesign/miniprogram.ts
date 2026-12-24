@@ -14,7 +14,16 @@ export const repoConfig: RepoCommandConfig = {
   siteDeps: ['@tdesign/site-components', '@tdesign/theme-generator'],
   snapshotScript: 'test:snap-update',
   coverageScript: ['cover', 'badge'],
-  cssvarsScript: ['api:css', 'api:css:uni'],
+  cssvarsScript: [
+    {
+      command: 'node',
+      args: ['packages/common/scripts/generate-css-vars.mjs', 'Miniprogram'],
+    },
+    {
+      command: 'node',
+      args: ['packages/common/scripts/generate-css-vars.mjs', 'Uniapp'],
+    },
+  ],
 }
 
 export const updateCommonAndCreatePr = (context: TriggerContext) => createCommonUpdatePr(context, repoConfig)
